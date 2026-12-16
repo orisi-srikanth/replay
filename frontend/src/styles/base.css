@@ -1,0 +1,88 @@
+:root {
+  font-family: "DM Sans", sans-serif;
+  font-size: 18px;
+  color-scheme: light;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --purple: #6f65ea;
+  --purple-dark: #5549d6;
+  --page-bg: #f8f9fc;
+  --surface: #fff;
+  --surface-raised: #fff;
+  --surface-soft: #f1f1f9;
+  --surface-glass: #ffffffdc;
+  --text-primary: #24233a;
+  --text-secondary: #76768c;
+  --text-muted: #9291a2;
+  --border: #e9e9f1;
+  --border-soft: #efeff5;
+  --field-bg: #fff;
+  --field-text: #38374d;
+  --field-placeholder: #b0afbd;
+  --hover-bg: #f8f7ff;
+  --chart-grid: #f1f0f7;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: #0d1220;
+  --surface: #151c2d;
+  --surface-raised: #1b2336;
+  --surface-soft: #111827;
+  --surface-glass: #151c2de8;
+  --text-primary: #eef1fb;
+  --text-secondary: #c4cada;
+  --text-muted: #a1abc0;
+  --border: #2e384f;
+  --border-soft: #252f44;
+  --field-bg: #101827;
+  --field-text: #e9edf7;
+  --field-placeholder: #929db3;
+  --hover-bg: #20283d;
+  --chart-grid: #30394e;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 85px; }
+body { margin: 0; min-width: 320px; color: var(--text-primary); background: var(--page-bg); transition: color .2s, background-color .2s; }
+button, input, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; }
+.wrap { width: min(1160px, calc(100% - 64px)); margin-inline: auto; }
+.icon { width: 20px; height: 20px; flex: 0 0 auto; }
+.theme-toggle { width: 38px; height: 38px; flex: 0 0 auto; border: 1px solid var(--border); color: var(--text-secondary); background: var(--surface); }
+.theme-toggle:hover { color: var(--purple); border-color: #8e85ef; background: var(--hover-bg); }
+.theme-toggle .icon { width: 19px; height: 19px; }
+
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text-primary); font: 800 19px/1 "Manrope", sans-serif; letter-spacing: -.8px; white-space: nowrap; }
+.brand-mark { display: block; width: 30px; height: 30px; flex: 0 0 auto; background: url("../assets/logo.png") center / contain no-repeat; filter: drop-shadow(0 3px 5px #1c467b35); }
+.brand-dot { color: #766cf3; }
+.brand-divider { color: var(--text-muted); letter-spacing: 0; white-space: pre; padding-inline: 5px; }
+.brand-divider-line { display: inline-block; font-weight: 400; transform: scale(0.55, 1.45); }
+.brand-product { font-weight: 700; }
+.brand-light { color: #fff; }
+.brand-light .brand-name { color: #e8eaf6; }
+.brand-light .brand-dot { color: #aaa4ff; }
+.brand-light .brand-divider { color: #ffffff8c; }
+
+.site-nav { display: flex; align-items: center; height: 84px; position: relative; z-index: 4; }
+.nav-links { display: flex; gap: 36px; margin-left: 75px; }
+.nav-links a, .nav-signin { color: #66667a; font-size: 15px; font-weight: 600; transition: color .2s; }
+.nav-links a:hover, .nav-signin:hover { color: var(--purple); }
+.nav-actions { display: flex; align-items: center; gap: 28px; margin-left: auto; }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 11px; min-height: 48px; padding: 0 21px; border: 1px solid transparent; border-radius: 10px; font-size: 15px; font-weight: 700; transition: transform .2s, box-shadow .2s, background .2s, border-color .2s; }
+.button:hover { transform: translateY(-2px); }
+.button .icon { width: 17px; height: 17px; }
+.button-primary { color: #fff; background: linear-gradient(115deg, #776df1, #6156de); box-shadow: 0 7px 15px #675de52a; }
+.button-primary:hover { background: linear-gradient(115deg, #6960e7, #5146ce); box-shadow: 0 9px 22px #675de543; }
+.button-dark { color: #fff; background: #25243b; }
+.button-dark:hover { background: #403d5e; box-shadow: 0 7px 16px #22213b24; }
+.button-quiet { color: #45445d; background: transparent; }
+.button-quiet:hover { background: #f0effb; }
+.button-white { color: #5248cc; background: #fff; box-shadow: 0 10px 24px #241f7022; }
+.button-white:hover { background: #f8f7ff; box-shadow: 0 12px 25px #241f7034; }
+.button-outline { border-color: #e3e3ed; color: #4a4960; background: #fff; }
+.button-outline:hover { border-color: #bcb8f5; color: var(--purple); }

@@ -1,17 +1,57 @@
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const configuredReplayBaseUrl = import.meta.env.VITE_REPLAY_API_BASE_URL?.trim();
 
-export function defaultApiBaseUrl(hostname?: string): string {
+export function defaultApiBaseUrl(hostname?: string, protocol?: string): string {
   const pageHost =
     hostname ?? (typeof window === "undefined" ? "127.0.0.1" : window.location.hostname);
+  const pageProtocol =
+    protocol ?? (typeof window === "undefined" ? "http:" : window.location.protocol);
+  if (pageProtocol === "https:" && pageHost !== "localhost" && pageHost !== "127.0.0.1") {
+    return "/api/v1";
+  }
   const apiHost = pageHost === "localhost" || pageHost === "127.0.0.1"
     ? pageHost
     : "127.0.0.1";
   return `http://${apiHost}:8000/api/v1`;
 }
 
-export const API_BASE_URL = (
-  configuredBaseUrl || defaultApiBaseUrl()
-).replace(/\/+$/, "");
+export function normalizeApiBaseUrl(value?: string): string {
+  const trimmed = (value ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return defaultApiBaseUrl();
+  if (trimmed.endsWith("/api/v1")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.pathname === "/" || parsed.pathname === "") {
+      return `${trimmed}/api/v1`;
+    }
+  } catch {
+    return trimmed;
+  }
+  return trimmed;
+}
+
+export function normalizeReplayApiBaseUrl(
+  value?: string,
+  fallbackBaseUrl = API_BASE_URL,
+): string {
+  const stripped = (value ?? "")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/ingest\/events$/, "");
+  if (stripped) {
+    return normalizeApiBaseUrl(stripped);
+  }
+  if (fallbackBaseUrl.startsWith("/") && typeof window !== "undefined") {
+    return `${window.location.origin}${fallbackBaseUrl}`;
+  }
+  return fallbackBaseUrl;
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(configuredBaseUrl);
+export const REPLAY_API_BASE_URL = normalizeReplayApiBaseUrl(
+  configuredReplayBaseUrl,
+  API_BASE_URL,
+);
 
 export class ApiError extends Error {
   constructor(

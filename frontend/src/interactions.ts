@@ -1,0 +1,227 @@
+import { updateThemeButton } from "./components/brand";
+import { icon } from "./components/icons";
+import { closeSidebar } from "./components/layout";
+import { showDeleteProjectDialog, showProjectModal } from "./components/modals";
+import type { InstallFramework } from "./install";
+import { setAuthLoading } from "./pages/auth";
+import { serviceErrorPage } from "./pages/overview";
+import { authService, projectService, serviceMode } from "./services";
+import { toggleTheme } from "./theme";
+import { root, setMessage, setPendingNotification } from "./utils/dom";
+import { authReturnTo, navigate, route } from "./utils/routing";
+
+export function attachInteractions(onRender: () => Promise<void>): void {
+  root?.querySelectorAll<HTMLButtonElement>("[data-create]").forEach((button) => {
+    button.addEventListener("click", showProjectModal);
+  });
+  root?.querySelectorAll<HTMLButtonElement>("[data-delete-project]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const projectId = button.dataset.deleteProject;
+      if (projectId) showDeleteProjectDialog(projectId);
+    });
+  });
+  root?.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const theme = toggleTheme();
+      root.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((toggle) => {
+        updateThemeButton(toggle, theme);
+      });
+    });
+  });
+  root?.querySelectorAll<HTMLButtonElement>("[data-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.toggle ?? "") as HTMLInputElement | null;
+      if (!input) return;
+      input.type = input.type === "password" ? "text" : "password";
+      button.setAttribute("aria-label", input.type === "password" ? "Show password" : "Hide password");
+    });
+  });
+  root?.querySelector<HTMLFormElement>("#auth-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const message = form.querySelector<HTMLElement>(".form-message");
+    message?.classList.remove("error", "success");
+    const data = new FormData(form);
+    const mode = form.dataset.mode;
+    const email = String(data.get("email") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    if (mode === "signup") {
+      const name = String(data.get("name") ?? "");
+      if (name.trim().length < 2) {
+        setMessage(message, "Please enter your full name.", "error");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setMessage(message, "Enter a valid work email address.", "error");
+        return;
+      }
+      if (password.length < 12) {
+        setMessage(message, "Use at least 12 characters for your password.", "error");
+        return;
+      }
+      if (password !== data.get("confirmPassword")) {
+        setMessage(message, "Your passwords do not match.", "error");
+        return;
+      }
+      if (!data.has("terms")) {
+        setMessage(message, "Please accept the terms to continue.", "error");
+        return;
+      }
+      setAuthLoading(form, "signup", true);
+      try {
+        await authService.signUp(name, email, password);
+        navigate(`/signin?created=true&returnTo=${encodeURIComponent(authReturnTo())}`);
+      } catch (error) {
+        setMessage(message, error instanceof Error ? error.message : "Unable to create your account.", "error");
+      } finally {
+        setAuthLoading(form, "signup", false);
+      }
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setMessage(message, "Enter a valid email address.", "error");
+      return;
+    }
+    if (!password) {
+      setMessage(message, "Please enter your password.", "error");
+      return;
+    }
+    setAuthLoading(form, "signin", true);
+    try {
+      await authService.signIn(email, password, data.has("remember"));
+      navigate(authReturnTo());
+    } catch (error) {
+      setMessage(message, error instanceof Error ? error.message : "Unable to sign in.", "error");
+    } finally {
+      setAuthLoading(form, "signin", false);
+    }
+  });
+  root?.querySelector<HTMLButtonElement>("[data-logout]")?.addEventListener("click", () => {
+    void (async () => {
+      try {
+        await authService.signOut();
+        navigate("/signin");
+      } catch (error) {
+        root.innerHTML = serviceErrorPage(
+          error instanceof Error ? error.message : "Unable to sign out.",
+        );
+        attachInteractions(onRender);
+      } finally {
+        projectService.clearEphemeralKeys();
+      }
+    })();
+  });
+  root?.querySelector<HTMLButtonElement>("[data-side-menu]")?.addEventListener("click", () => {
+    document.querySelector(".sidebar")?.classList.add("sidebar-open");
+    document.querySelector(".mobile-sidebar-overlay")?.classList.add("visible");
+  });
+  root?.querySelector("[data-close-menu]")?.addEventListener("click", closeSidebar);
+  root?.querySelector<HTMLButtonElement>("[data-menu]")?.addEventListener("click", () => {
+    document.getElementById("nav-links")?.classList.toggle("nav-open");
+  });
+  root?.querySelectorAll<HTMLButtonElement>("[data-project-settings]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const projectId = button.dataset.projectSettings;
+      if (projectId) navigate(`/projects/${encodeURIComponent(projectId)}/settings`);
+    });
+  });
+  root?.querySelector<HTMLFormElement>("[data-project-settings-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const message = form.querySelector<HTMLElement>(".settings-message");
+    const name = form.elements.namedItem("name") as HTMLInputElement;
+    const url = form.elements.namedItem("url") as HTMLInputElement;
+    const projectId = decodeURIComponent(route().split("?")[0].split("/")[2] ?? "");
+    try {
+      await projectService.update(projectId, { name: name.value, url: url.value });
+      setPendingNotification("Project settings saved.");
+      await onRender();
+    } catch (error) {
+      setMessage(
+        message,
+        error instanceof Error ? error.message : "Unable to save project settings.",
+        "error",
+      );
+    }
+  });
+  root?.querySelectorAll<HTMLAnchorElement>("[data-static-link]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const form = root?.querySelector<HTMLFormElement>("#auth-form");
+      setMessage(
+        form?.querySelector<HTMLElement>(".form-message") ?? null,
+        serviceMode === "api"
+          ? "This page is not available in the current application phase."
+          : "This page will be available when account services are connected.",
+        "error",
+      );
+    });
+  });
+  if (route().startsWith("/signin") && new URLSearchParams(route().split("?")[1]).get("created")) {
+    setMessage(
+      root?.querySelector<HTMLElement>(".form-message") ?? null,
+      serviceMode === "mock"
+        ? "Account created in this preview. Sign in with your new details."
+        : "Account created. Sign in with your new details.",
+      "success",
+    );
+  }
+  root?.querySelector<HTMLButtonElement>("[data-retry]")?.addEventListener("click", () => {
+    void onRender();
+  });
+  root?.querySelector<HTMLButtonElement>("[data-copy-project-key]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const key = button.dataset.copyProjectKey;
+    if (!key) return;
+    try {
+      await navigator.clipboard.writeText(key);
+      button.innerHTML = `${icon("check")} Copied`;
+    } catch {
+      const notice = root?.querySelector<HTMLElement>(".key-action-message") ?? null;
+      setMessage(notice, "Clipboard access is unavailable in this browser.", "error");
+    }
+  });
+  root?.querySelector<HTMLSelectElement>("[data-install-framework]")?.addEventListener("change", (event) => {
+    const select = event.currentTarget as HTMLSelectElement;
+    const framework = select.value as InstallFramework;
+    const dataKey: Record<InstallFramework, string> = {
+      html: "snippetHtml",
+      "react-vite": "snippetReactVite",
+      nextjs: "snippetNextjs",
+    };
+    const snippet = select.dataset[dataKey[framework]];
+    const target = root?.querySelector<HTMLElement>("[data-install-snippet]");
+    if (snippet && target) target.textContent = snippet;
+  });
+  root?.querySelector<HTMLButtonElement>("[data-copy-install]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const snippet = root?.querySelector<HTMLElement>("[data-install-snippet]")?.textContent;
+    const notice = root?.querySelector<HTMLElement>(".install-message") ?? null;
+    if (!snippet) return;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setMessage(notice, "Installation code copied.", "success");
+    } catch {
+      setMessage(notice, "Clipboard access is unavailable in this browser.", "error");
+    }
+    button.disabled = false;
+  });
+  root?.querySelector<HTMLButtonElement>("[data-rotate-project-key]")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    if (!window.confirm("The current project key will stop working. Rotate it now?")) return;
+    button.disabled = true;
+    try {
+      const projectId = decodeURIComponent(route().split("?")[0].split("/")[2] ?? "");
+      await projectService.rotateKey(projectId);
+      await onRender();
+    } catch (error) {
+      button.disabled = false;
+      const notice = root?.querySelector<HTMLElement>(".key-action-message") ?? null;
+      setMessage(
+        notice,
+        error instanceof Error ? error.message : "Unable to rotate the project key.",
+        "error",
+      );
+    }
+  });
+}

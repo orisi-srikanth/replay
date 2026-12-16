@@ -92,5 +92,29 @@ describe("authentication route restoration", () => {
     vi.unstubAllEnvs();
     document.body.innerHTML = "";
     window.location.hash = "";
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("loads /signup, /signin, and /login even on pathname routes or refresh-check errors", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_API_MODE", "api");
+    document.body.innerHTML = '<div id="app"></div>';
+    window.location.hash = "";
+    window.history.replaceState(null, "", "/signup");
+
+    const fetchMock = vi.fn(async () => response({ detail: "Not Found" }, 404));
+    vi.stubGlobal("fetch", fetchMock);
+    await import("./app");
+
+    await waitFor(() => Boolean(document.querySelector('#auth-form[data-mode="signup"]')));
+    expect(document.body.textContent).not.toContain("Unable to load this page");
+
+    window.history.replaceState(null, "", "/login");
+    window.location.hash = "#/login";
+    await waitFor(() => Boolean(document.querySelector('#auth-form[data-mode="signin"]')));
+    expect(document.body.textContent).not.toContain("Unable to load this page");
+
+    window.location.hash = "#/";
+    await waitFor(() => Boolean(document.querySelector(".landing")));
   });
 });

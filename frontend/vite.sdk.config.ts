@@ -5,7 +5,7 @@ export default defineConfig({
     outDir: "dist/sdk",
     emptyOutDir: false,
     lib: {
-      entry: "src/sdk/index.ts",
+      entry: "../sdk/src/index.ts",
       name: "BrightconeReplay",
       formats: ["iife"],
       fileName: () => "brightcone.js",

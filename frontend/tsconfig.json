@@ -11,10 +11,14 @@
   "include": [
     "src/global.d.ts",
     "src/app.ts",
+    "src/interactions.ts",
+    "src/components/**/*.ts",
+    "src/pages/**/*.ts",
     "src/services.ts",
+    "src/services/**/*.ts",
+    "src/utils/**/*.ts",
     "src/theme.ts",
     "src/types.ts",
-    "src/install.ts",
-    "src/sdk/**/*.ts"
+    "src/install.ts"
   ]
 }

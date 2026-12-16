@@ -1,0 +1,252 @@
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app-shell {
+  color: var(--text-primary);
+  background: var(--page-bg);
+}
+
+:root[data-theme="dark"] .brand:not(.brand-light),
+:root[data-theme="dark"] .hero h1,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .how-copy h2,
+:root[data-theme="dark"] .security-layout h2,
+:root[data-theme="dark"] .cta-card h2,
+:root[data-theme="dark"] .feature-card h3,
+:root[data-theme="dark"] .steps h3,
+:root[data-theme="dark"] .preview-heading h3,
+:root[data-theme="dark"] .auth-heading h1,
+:root[data-theme="dark"] .page-heading h1,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .project-activity h2,
+:root[data-theme="dark"] .project-title h1,
+:root[data-theme="dark"] .detail-card-heading h2,
+:root[data-theme="dark"] .empty-projects h3,
+:root[data-theme="dark"] .coming-panel h2,
+:root[data-theme="dark"] .project-modal h2,
+:root[data-theme="dark"] .metric-card > strong,
+:root[data-theme="dark"] .detail-list dd {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .nav-links a,
+:root[data-theme="dark"] .nav-signin,
+:root[data-theme="dark"] .hero-description,
+:root[data-theme="dark"] .hero-note,
+:root[data-theme="dark"] .section-heading p,
+:root[data-theme="dark"] .how-copy > p,
+:root[data-theme="dark"] .steps p,
+:root[data-theme="dark"] .security-layout > div:nth-child(2) > p,
+:root[data-theme="dark"] .feature-card p,
+:root[data-theme="dark"] .security-card p,
+:root[data-theme="dark"] .cta-card p,
+:root[data-theme="dark"] .footer-main > p,
+:root[data-theme="dark"] .footer-bottom,
+:root[data-theme="dark"] .auth-back,
+:root[data-theme="dark"] .auth-heading p,
+:root[data-theme="dark"] .auth-switch,
+:root[data-theme="dark"] .field-label,
+:root[data-theme="dark"] .check-row,
+:root[data-theme="dark"] .back-link > a,
+:root[data-theme="dark"] .breadcrumbs,
+:root[data-theme="dark"] .side-nav a,
+:root[data-theme="dark"] .user-menu b,
+:root[data-theme="dark"] .page-heading p,
+:root[data-theme="dark"] .metric-label,
+:root[data-theme="dark"] .metric-card > span,
+:root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .project-info small,
+:root[data-theme="dark"] .project-created,
+:root[data-theme="dark"] .row-arrow,
+:root[data-theme="dark"] .detail-list dt,
+:root[data-theme="dark"] .detail-card-heading p,
+:root[data-theme="dark"] .project-activity p,
+:root[data-theme="dark"] .coming-panel p,
+:root[data-theme="dark"] .modal-intro,
+:root[data-theme="dark"] .empty-projects p,
+:root[data-theme="dark"] .project-modal .field-label,
+:root[data-theme="dark"] .password-toggle,
+:root[data-theme="dark"] .form-options > a {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .hero h1 span,
+:root[data-theme="dark"] .project-title a,
+:root[data-theme="dark"] .text-link,
+:root[data-theme="dark"] .view-all,
+:root[data-theme="dark"] .help-card a,
+:root[data-theme="dark"] .terms-row a,
+:root[data-theme="dark"] .auth-switch a,
+:root[data-theme="dark"] .form-options > a {
+  color: #aaa2ff;
+}
+
+:root[data-theme="dark"] .brand-dot {
+  color: #aaa2ff;
+}
+
+:root[data-theme="dark"] .brand:not(.brand-light) .brand-name {
+  color: #dce1f0;
+}
+
+:root[data-theme="dark"] .site-footer,
+:root[data-theme="dark"] .auth-page,
+:root[data-theme="dark"] .auth-main,
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .feature-card,
+:root[data-theme="dark"] .steps article,
+:root[data-theme="dark"] .security-card,
+:root[data-theme="dark"] .site-footer,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .projects-panel,
+:root[data-theme="dark"] .detail-card,
+:root[data-theme="dark"] .project-activity,
+:root[data-theme="dark"] .coming-panel,
+:root[data-theme="dark"] .project-modal {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .site-footer,
+:root[data-theme="dark"] .auth-page,
+:root[data-theme="dark"] .auth-main,
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .feature-card,
+:root[data-theme="dark"] .steps article,
+:root[data-theme="dark"] .security-card,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .projects-panel,
+:root[data-theme="dark"] .detail-card,
+:root[data-theme="dark"] .project-activity,
+:root[data-theme="dark"] .coming-panel,
+:root[data-theme="dark"] .project-modal {
+  box-shadow: 0 10px 26px #00000022;
+}
+
+:root[data-theme="dark"] .how-section {
+  background: var(--surface-soft);
+}
+
+:root[data-theme="dark"] .site-footer {
+  border-top-color: var(--border);
+}
+
+:root[data-theme="dark"] .footer-bottom {
+  border-top-color: var(--border-soft);
+}
+
+:root[data-theme="dark"] .dashboard-preview {
+  border-color: #ffffff18;
+  background: linear-gradient(145deg, #1d2639ed, #171f32e8);
+  box-shadow: 0 30px 75px #00000048, 0 7px 20px #00000030, inset 0 1px 0 #ffffff12;
+}
+
+:root[data-theme="dark"] .preview-stats > div,
+:root[data-theme="dark"] .chart-card,
+:root[data-theme="dark"] .floating-chip {
+  border-color: var(--border);
+  background: #1b2437e8;
+}
+
+:root[data-theme="dark"] .floating-chip b,
+:root[data-theme="dark"] .preview-bottom b,
+:root[data-theme="dark"] .chart-title strong {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .floating-chip small,
+:root[data-theme="dark"] .preview-bottom small,
+:root[data-theme="dark"] .chart-title span,
+:root[data-theme="dark"] .preview-stats span,
+:root[data-theme="dark"] .preview-stats small,
+:root[data-theme="dark"] .chart-grid > span,
+:root[data-theme="dark"] .chart-days {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .live-pill,
+:root[data-theme="dark"] .industry-chip {
+  color: #cbc6ff !important;
+  background: #302b50;
+}
+
+:root[data-theme="dark"] .trust-strip {
+  border-bottom-color: var(--border);
+}
+
+:root[data-theme="dark"] .trust-strip > p,
+:root[data-theme="dark"] .trust-items {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .feature-tone-0,
+:root[data-theme="dark"] .feature-tone-1,
+:root[data-theme="dark"] .feature-tone-2,
+:root[data-theme="dark"] .feature-tone-3,
+:root[data-theme="dark"] .security-icon,
+:root[data-theme="dark"] .feature-icon {
+  border: 1px solid #ffffff0f;
+  background: #252b43;
+}
+
+:root[data-theme="dark"] .feature-tone-0 { color: #b0a9ff; }
+:root[data-theme="dark"] .feature-tone-1 { color: #ffc18f; }
+:root[data-theme="dark"] .feature-tone-2 { color: #84d9b8; }
+:root[data-theme="dark"] .feature-tone-3 { color: #aab9ff; }
+
+:root[data-theme="dark"] .security-points span,
+:root[data-theme="dark"] .sdk-foot,
+:root[data-theme="dark"] .not-found p {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .stat-positive {
+  color: #78dbad;
+}
+
+:root[data-theme="dark"] .step-number,
+:root[data-theme="dark"] .coming-panel-icon,
+:root[data-theme="dark"] .empty-center,
+:root[data-theme="dark"] .modal-icon,
+:root[data-theme="dark"] .mini-icon,
+:root[data-theme="dark"] .secure-mark,
+:root[data-theme="dark"] .help-icon {
+  border-color: var(--border);
+  color: #b0a9ff;
+  background: #252b43;
+}
+
+:root[data-theme="dark"] .steps article {
+  background: #171f31d9;
+}
+
+:root[data-theme="dark"] .why-card {
+  background: linear-gradient(115deg, #242344, #302c60 54%, #3b3576);
+}
+
+:root[data-theme="dark"] .cta-card {
+  border-color: var(--border);
+  background: linear-gradient(125deg, #191d32, #181e31 55%, #15272d);
+}
+
+:root[data-theme="dark"] .site-nav {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .nav-links.nav-open {
+  border-color: var(--border);
+  background: var(--surface-raised);
+  box-shadow: 0 12px 30px #00000040;
+}
+
+:root[data-theme="dark"] .button-quiet {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .button-quiet:hover,
+:root[data-theme="dark"] .icon-button:hover {
+  background: var(--hover-bg);
+}
+
+:root[data-theme="dark"] .button-dark {
+  color: #fff;
+  background: #323052;
+}

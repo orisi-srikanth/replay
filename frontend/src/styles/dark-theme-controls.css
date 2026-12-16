@@ -1,0 +1,183 @@
+:root[data-theme="dark"] .button-white {
+  border-color: #ffffff1a;
+  color: #d3ceff;
+  background: #282744;
+}
+
+:root[data-theme="dark"] .button-outline {
+  border-color: var(--border);
+  color: var(--text-primary);
+  background: var(--surface-raised);
+}
+
+:root[data-theme="dark"] .button-danger {
+  border-color: #78404d;
+  color: #ffc0c9;
+  background: #321f2a;
+}
+
+:root[data-theme="dark"] .button-danger:hover {
+  border-color: #a55161;
+  color: #ffe2e6;
+  background: #43232f;
+}
+
+:root[data-theme="dark"] .delete-modal-icon {
+  border-color: #78404d;
+  color: #ffc0c9;
+  background: #321f2a;
+}
+
+:root[data-theme="dark"] .sidebar {
+  border-right-color: var(--border);
+}
+
+:root[data-theme="dark"] .side-label,
+:root[data-theme="dark"] .user-menu small,
+:root[data-theme="dark"] .logout-icon {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .side-nav a.active {
+  color: #c3bdff;
+  background: #292644;
+}
+
+:root[data-theme="dark"] .side-nav a:hover,
+:root[data-theme="dark"] .project-row:hover {
+  color: var(--text-primary);
+  background: var(--hover-bg);
+}
+
+:root[data-theme="dark"] .help-card {
+  border-color: var(--border);
+  background: linear-gradient(140deg, #20243c, #191f32);
+}
+
+:root[data-theme="dark"] .user-menu {
+  border-top-color: var(--border);
+}
+
+:root[data-theme="dark"] .app-topbar {
+  border-bottom-color: var(--border);
+  background: #111827e8;
+}
+
+:root[data-theme="dark"] .breadcrumbs b,
+:root[data-theme="dark"] .project-info b {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .metric-label .icon,
+:root[data-theme="dark"] .muted-metric .metric-label .icon {
+  color: #aaa2ff;
+}
+
+:root[data-theme="dark"] .muted-metric > strong {
+  color: #7d879c;
+}
+
+:root[data-theme="dark"] .info-dot {
+  border-color: #65708a;
+  color: #bac3d5;
+}
+
+:root[data-theme="dark"] .project-row,
+:root[data-theme="dark"] .detail-list > div {
+  border-top-color: var(--border-soft);
+}
+
+:root[data-theme="dark"] .project-logo {
+  border-color: var(--border);
+  color: #b4adff;
+  background: #252843;
+}
+
+:root[data-theme="dark"] .detail-list .key-unavailable,
+:root[data-theme="dark"] .empty-status {
+  color: var(--text-muted);
+}
+
+:root[data-theme="dark"] .key-note {
+  color: var(--text-secondary);
+  background: #20283c;
+}
+
+:root[data-theme="dark"] .coming-soon {
+  color: #c0c5d5;
+  background: #2a3247;
+}
+
+:root[data-theme="dark"] .sdk-placeholder {
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] .text-input,
+:root[data-theme="dark"] .select-input {
+  border-color: var(--border);
+  color: var(--field-text);
+  background-color: var(--field-bg);
+}
+
+:root[data-theme="dark"] .text-input::placeholder {
+  color: var(--field-placeholder);
+}
+
+:root[data-theme="dark"] select option {
+  color: var(--field-text);
+  background: var(--field-bg);
+}
+
+:root[data-theme="dark"] .text-input:focus {
+  border-color: #8e85ef;
+  box-shadow: 0 0 0 3px #8e85ef30;
+}
+
+:root[data-theme="dark"] .form-message.error {
+  color: #ffc3ce;
+  background: #3c202d;
+}
+
+:root[data-theme="dark"] .form-message.success {
+  color: #a9ebc8;
+  background: #17362d;
+}
+
+:root[data-theme="dark"] .project-modal {
+  border-color: #ffffff20;
+  background: var(--surface-raised);
+  box-shadow: 0 22px 80px #00000075;
+}
+
+:root[data-theme="dark"] .modal-overlay {
+  background: #050812bf;
+}
+
+:root[data-theme="dark"] .modal-close,
+:root[data-theme="dark"] .icon-button {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .modal-close:hover {
+  color: #d3ceff;
+}
+
+:root[data-theme="dark"] .project-activity,
+:root[data-theme="dark"] .detail-card,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .projects-panel,
+:root[data-theme="dark"] .coming-panel {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .empty-orbit {
+  border-color: #49456f;
+}
+
+:root[data-theme="dark"] .preview-bottom {
+  border-top-color: var(--border);
+}
+
+:root[data-theme="dark"] .footer-links {
+  color: var(--text-secondary);
+}

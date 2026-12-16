@@ -57,6 +57,7 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 describe("project dashboard routes", () => {
   it("loads scoped analytics, recordings, replay details, and persistent SDK settings", async () => {
     vi.stubEnv("VITE_API_MODE", "api");
+    vi.stubEnv("VITE_REPLAY_API_BASE_URL", "https://session-replay-54ob.onrender.com/api/v1");
     vi.stubEnv("VITE_SDK_BUNDLE_URL", "https://cdn.example.test/replay.js");
     document.body.innerHTML = '<div id="app"></div>';
     window.location.hash = "#/projects";
@@ -282,6 +283,8 @@ describe("project dashboard routes", () => {
       .toContain("https://cdn.example.test/replay.js");
     expect(document.querySelector("[data-install-snippet]")?.textContent)
       .toContain("bc_live_B12345678901234567890123");
+    expect(document.querySelector("[data-install-snippet]")?.textContent)
+      .toContain('data-api-base-url="https://session-replay-54ob.onrender.com/api/v1"');
     expect(localStorage.getItem("brightcone.project.key")).toBeNull();
     expect(sessionStorage.getItem("brightcone.project.key")).toBeNull();
   });

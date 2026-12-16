@@ -1,0 +1,93 @@
+.project-settings-card,
+.project-key-card {
+  margin-bottom: 15px;
+}
+.project-settings-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  max-width: 600px;
+  margin-top: 18px;
+}
+.project-settings-form .field-label {
+  margin: 13px 0 7px;
+}
+.project-settings-form .button {
+  justify-self: start;
+  margin-top: 14px;
+}
+.project-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.project-status > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.status-active {
+  background: #43b581;
+}
+.status-inactive {
+  background: #db6c78;
+}
+.key-unavailable,
+.key-issued {
+  width: 100%;
+}
+.project-key-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.project-key-control code,
+.sdk-url code {
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font: 11px/1.5 Consolas, monospace;
+}
+.project-key-card .key-note {
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+  font-size: 11px;
+}
+.project-danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 16px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+.project-danger-zone h2 {
+  margin: 0;
+  font: 700 13px "Manrope", sans-serif;
+}
+.project-danger-zone p {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.project-row .project-dashboard-link {
+  flex: 0 0 auto;
+  min-height: 34px;
+}
+.project-dashboard-link .icon,
+.project-detail-link .icon {
+  width: 14px;
+  height: 14px;
+}
+.project-detail-link {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.project-detail-link:hover {
+  color: var(--purple);
+}

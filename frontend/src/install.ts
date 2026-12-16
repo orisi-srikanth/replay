@@ -13,7 +13,7 @@ export function createInstallSnippet({
   projectKey,
   apiBaseUrl,
 }: InstallSnippetOptions): string {
-  const scriptTag = `<script src="${sdkUrl}" data-project-key="${projectKey}" data-api-base-url="${apiBaseUrl}" defer></script>`;
+  const scriptTag = `<script\n  src="${sdkUrl}"\n  data-project-key="${projectKey}"\n  data-api-base-url="${apiBaseUrl}"\n  defer\n></script>`;
   if (framework === "html") {
     return `<!-- Add before </body> -->\n${scriptTag}`;
   }

@@ -1,0 +1,284 @@
+.project-sidebar-back {
+  margin: 0 8px 18px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.project-sidebar-back:hover,
+.breadcrumbs a:hover {
+  color: var(--purple);
+}
+.project-sidebar-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 4px 15px;
+  padding: 11px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text-primary);
+  background: var(--surface-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+.project-sidebar-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-side-nav {
+  gap: 6px;
+}
+.project-side-nav a {
+  min-height: 43px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.project-app-shell,
+.project-app-shell .sidebar,
+.project-app-shell .app-topbar {
+  color: var(--text-primary);
+  background: var(--page-bg);
+}
+.project-app-shell .sidebar {
+  background: var(--surface);
+}
+.project-app-shell .app-topbar {
+  border-color: var(--border);
+  background: var(--surface-glass);
+}
+.project-app-shell .user-menu {
+  border-color: var(--border);
+}
+.project-app-shell .user-menu b {
+  color: var(--text-primary);
+}
+.project-app-shell .user-menu small,
+.project-app-shell .breadcrumbs {
+  color: var(--text-secondary);
+}
+.project-dashboard-page .metric-grid {
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+.project-dashboard-page .metric-card,
+.project-dashboard-page .detail-card,
+.recordings-panel,
+.project-danger-zone {
+  color: var(--text-primary);
+  border-color: var(--border);
+  background: var(--surface);
+}
+.project-dashboard-page .metric-card > span,
+.project-dashboard-page .detail-card-heading p,
+.project-dashboard-page .analytics-empty {
+  color: var(--text-secondary);
+}
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.analytics-grid > .detail-card {
+  min-height: 185px;
+}
+.analytics-empty {
+  margin: 20px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.trend-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 130px;
+  margin-top: 14px;
+  padding: 10px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.trend-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 118px;
+  min-width: 0;
+}
+.trend-column > span {
+  width: min(28px, 80%);
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #897ff4, #665bdc);
+}
+.trend-column small {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+.page-rank-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.page-rank-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-soft);
+  font-size: 11px;
+}
+.page-rank-list li span {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-rank-list li b {
+  flex: 0 0 auto;
+}
+.metadata-breakdown-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.metadata-breakdown-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-soft);
+  font-size: 11px;
+}
+.metadata-breakdown-list li span {
+  color: var(--text-secondary);
+}
+.metadata-breakdown-list small {
+  color: var(--text-muted);
+}
+.project-dashboard-page .text-link {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.project-dashboard-page .recording-list {
+  margin-top: 12px;
+}
+.recordings-panel {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+.recording-row {
+  display: grid;
+  grid-template-columns: minmax(210px, 2fr) minmax(92px, .7fr) minmax(150px, 1.2fr) .65fr .6fr .95fr .6fr 1fr;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 15px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+a.recording-row:hover {
+  color: var(--text-primary);
+  background: var(--hover-bg);
+}
+.recording-row:first-child {
+  border-top: 0;
+}
+.recording-row > span:not(.recording-main) {
+  white-space: nowrap;
+}
+.recording-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+}
+.recording-status-recording {
+  border-color: rgba(67, 181, 129, .35);
+  color: #27835a;
+  background: rgba(67, 181, 129, .1);
+}
+.recording-status-completed {
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+}
+.recording-status-interrupted {
+  border-color: rgba(224, 160, 62, .35);
+  color: #a56b13;
+  background: rgba(224, 160, 62, .1);
+}
+.recording-status-failed {
+  border-color: rgba(219, 108, 120, .35);
+  color: #b94355;
+  background: rgba(219, 108, 120, .1);
+}
+.recording-main {
+  display: block;
+  min-width: 0;
+}
+.recording-main b,
+.recording-main small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recording-main b {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+.recording-main small {
+  margin-top: 5px;
+  color: var(--text-muted);
+}
+.recording-main .recording-environment {
+  color: var(--text-secondary);
+}
+.recording-header {
+  border: 0;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+.project-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 16px 18px;
+  text-align: center;
+}
+.project-empty-state > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--purple);
+  background: var(--surface-soft);
+}
+.project-empty-state h2 {
+  margin: 13px 0 6px;
+  font: 700 16px "Manrope", sans-serif;
+}
+.project-empty-state p {
+  max-width: 430px;
+  margin: 0 0 15px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}

@@ -19,6 +19,7 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 describe("project deletion flow", () => {
   it("confirms, calls the API, preserves failed deletions, and redirects after success", async () => {
     vi.stubEnv("VITE_API_MODE", "api");
+    vi.stubEnv("VITE_API_BASE_URL", "");
     document.body.innerHTML = '<div id="app"></div>';
     window.location.hash = "#/projects/project-1";
     let deleteAttempts = 0;
