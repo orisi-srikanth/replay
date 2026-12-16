@@ -1,9 +1,10 @@
 from functools import lru_cache
+import json
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import PositiveInt, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -24,9 +25,10 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: PositiveInt = 15
     refresh_token_ttl_days: PositiveInt = 1
     remember_refresh_token_ttl_days: PositiveInt = 30
-    cors_origins: list[str] = [
+    cors_origins: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "https://session-replay-5g.vercel.app",
     ]
     refresh_cookie_secure: bool = True
     refresh_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
@@ -51,12 +53,26 @@ class Settings(BaseSettings):
             raise ValueError("PROJECT_KEY_ENCRYPTION_KEY must contain at least 32 bytes.")
         return value
 
-    @field_validator("cors_origins")
+    @field_validator("cors_origins", mode="before")
     @classmethod
-    def validate_cors_origins(cls, origins: list[str]) -> list[str]:
-        if "*" in origins:
+    def validate_cors_origins(cls, origins: str | list[str]) -> list[str]:
+        if isinstance(origins, str):
+            trimmed = origins.strip()
+            if not trimmed:
+                parsed: list[str] = []
+            elif trimmed.startswith("["):
+                loaded = json.loads(trimmed)
+                if not isinstance(loaded, list):
+                    raise ValueError("CORS_ORIGINS JSON must be an array of origins.")
+                parsed = [str(item) for item in loaded]
+            else:
+                parsed = [item for item in trimmed.split(",") if item.strip()]
+        else:
+            parsed = list(origins)
+        normalized = [origin.strip().rstrip("/") for origin in parsed if origin.strip()]
+        if "*" in normalized:
             raise ValueError("CORS_ORIGINS must not include a wildcard.")
-        return [origin.strip().rstrip("/") for origin in origins]
+        return normalized
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":

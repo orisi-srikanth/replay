@@ -192,16 +192,42 @@ def test_health_and_openapi_are_available(client: TestClient) -> None:
 
 
 def test_cors_preflight_allows_local_frontend_origins(client: TestClient) -> None:
-    for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+    for origin in (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://session-replay-5g.vercel.app",
+    ):
         response = client.options(
             "/api/v1/auth/signup",
             headers={
                 "Origin": origin,
                 "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "content-type",
+                "Access-Control-Request-Headers": "authorization, content-type",
             },
         )
 
         assert response.status_code == 200
         assert response.headers["access-control-allow-origin"] == origin
         assert response.headers["access-control-allow-credentials"] == "true"
+        allowed_headers = response.headers["access-control-allow-headers"].lower()
+        assert "authorization" in allowed_headers
+        assert "content-type" in allowed_headers
+
+    unauthorized = client.get(
+        "/api/v1/projects",
+        headers={"Origin": "https://session-replay-5g.vercel.app"},
+    )
+    assert unauthorized.status_code == 401
+    assert unauthorized.headers["access-control-allow-origin"] == "https://session-replay-5g.vercel.app"
+    assert unauthorized.headers["access-control-allow-credentials"] == "true"
+
+    blocked = client.options(
+        "/api/v1/auth/signup",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert blocked.status_code == 400
+    assert "access-control-allow-origin" not in blocked.headers
