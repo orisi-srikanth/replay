@@ -4,7 +4,7 @@
   "description": "Frontend application for Brightcone.ai Replay",
   "private": true,
   "scripts": {
-    "build": "vite build && npm run build:sdk",
+    "build": "vite build",
     "build:sdk": "vite build --config vite.sdk.config.ts",
     "dev": "vite --host 0.0.0.0",
     "typecheck": "tsc --noEmit -p tsconfig.json",
