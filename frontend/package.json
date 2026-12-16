@@ -1,0 +1,26 @@
+{
+  "name": "brightcone-replay-web",
+  "version": "1.0.0",
+  "description": "Frontend application for Brightcone.ai Replay",
+  "private": true,
+  "scripts": {
+    "build": "vite build && npm run build:sdk",
+    "build:sdk": "vite build --config vite.sdk.config.ts",
+    "dev": "vite --host 0.0.0.0",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "jsdom": "^31.2.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "rrweb": "^2.4.0"
+  }
+}

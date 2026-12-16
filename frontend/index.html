@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8f9fc" />
+    <meta
+      name="description"
+      content="Understand every interaction with Brightcone.ai Replay."
+    />
+    <title>Brightcone.ai | Replay</title>
+    <script>
+      const savedTheme = localStorage.getItem("brightcone.theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute("content", savedTheme === "dark" ? "#0d1220" : "#f8f9fc");
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>

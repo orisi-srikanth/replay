@@ -1,0 +1,295 @@
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+const replayMock = vi.hoisted(() => ({
+  currentTime: 0,
+  playing: false,
+  pause: vi.fn(),
+  play: vi.fn(),
+  setConfig: vi.fn(),
+  on: vi.fn(),
+  destroy: vi.fn(),
+}));
+
+vi.mock("rrweb", () => ({
+  Replayer: vi.fn(function () {
+    replayMock.currentTime = 0;
+    replayMock.playing = false;
+    replayMock.pause.mockReset().mockImplementation((time?: number) => {
+      if (typeof time === "number") replayMock.currentTime = time;
+      replayMock.playing = false;
+    });
+    replayMock.play.mockReset().mockImplementation((time?: number) => {
+      if (typeof time === "number") replayMock.currentTime = time;
+      replayMock.playing = true;
+    });
+    replayMock.setConfig.mockReset();
+    replayMock.on.mockReset();
+    replayMock.destroy.mockReset();
+    return {
+      getMetaData: () => ({ totalTime: 60_000 }),
+      getCurrentTime: () => replayMock.currentTime,
+      isPlaying: () => replayMock.playing,
+      pause: replayMock.pause,
+      play: replayMock.play,
+      setConfig: replayMock.setConfig,
+      on: replayMock.on,
+      destroy: replayMock.destroy,
+    };
+  }),
+}));
+
+function response(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (body === undefined ? "" : JSON.stringify(body)),
+  } as Response;
+}
+
+async function waitFor(predicate: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (predicate()) return;
+    await new Promise((resolve) => window.setTimeout(resolve, 10));
+  }
+  throw new Error("Timed out waiting for project navigation.");
+}
+
+describe("project dashboard routes", () => {
+  it("loads scoped analytics, recordings, replay details, and persistent SDK settings", async () => {
+    vi.stubEnv("VITE_API_MODE", "api");
+    vi.stubEnv("VITE_SDK_BUNDLE_URL", "https://cdn.example.test/replay.js");
+    document.body.innerHTML = '<div id="app"></div>';
+    window.location.hash = "#/projects";
+    const firstProject = {
+      id: "project-one",
+      website_name: "First site",
+      website_url: "https://first.example",
+      industry: "Technology",
+      created_at: "2026-12-15T00:00:00Z",
+      is_active: true,
+      project_key_prefix: "bc_live_A",
+      key_rotated_at: null,
+    };
+    const secondProject = {
+      ...firstProject,
+      id: "project-two",
+      website_name: "Second site",
+      website_url: "https://second.example",
+      project_key_prefix: "bc_live_B",
+    };
+    const sessionId = "session-two";
+    const requests: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const requestUrl = new URL(String(input));
+      requests.push(requestUrl.pathname);
+      if (requestUrl.pathname.endsWith("/auth/refresh")) {
+        return response({
+          access_token: "access-token",
+          expires_in: 900,
+          user: {
+            id: "user-1",
+            full_name: "Project Owner",
+            email: "owner@example.com",
+          },
+        });
+      }
+      if (requestUrl.pathname.endsWith("/auth/me")) {
+        return response({
+          id: "user-1",
+          full_name: "Project Owner",
+          email: "owner@example.com",
+        });
+      }
+      if (requestUrl.pathname === "/api/v1/projects") {
+        return response([firstProject, secondProject]);
+      }
+      if (requestUrl.pathname === "/api/v1/projects/project-two") {
+        return response(secondProject);
+      }
+      if (requestUrl.pathname === "/api/v1/projects/project-two/key") {
+        return response({
+          project_id: "project-two",
+          key_prefix: "bc_live_B",
+          is_active: true,
+          key_rotated_at: null,
+          key_available: true,
+          project_key: "bc_live_B12345678901234567890123",
+          message: "Owner key",
+        });
+      }
+      if (requestUrl.pathname === "/api/v1/projects/project-two/analytics") {
+        return response({
+          total_sessions: 7,
+          total_page_views: 19,
+          average_session_duration_seconds: 45,
+          total_clicks: 23,
+          scroll_depth_percent: 67,
+          recent_sessions: [{
+            session_id: sessionId,
+            started_at: "2026-12-15T10:00:00Z",
+            duration_seconds: 45,
+            recording_status: "Interrupted",
+            page_url: "https://second.example/pricing",
+            click_count: 2,
+            scroll_event_count: 1,
+            scroll_depth_percent: 67,
+            frustration_events: 0,
+            total_event_count: 9,
+            device_category: "Mobile",
+            browser_name: "Safari",
+            browser_version: "17",
+            os_name: "iOS",
+            os_version: "17.4",
+          }],
+          session_trends: [{ date: "2026-12-15", sessions: 7 }],
+          most_visited_pages: [],
+          device_breakdown: [{ name: "Mobile", version: null, sessions: 7 }],
+          browser_breakdown: [{ name: "Safari", version: "17", sessions: 7 }],
+          operating_system_breakdown: [{ name: "iOS", version: "17.4", sessions: 7 }],
+        });
+      }
+      if (requestUrl.pathname === "/api/v1/projects/project-two/sessions") {
+        return response([{
+          session_id: sessionId,
+          started_at: "2026-12-15T10:00:00Z",
+          duration_seconds: 45,
+          recording_status: "Interrupted",
+          page_url: "https://second.example/pricing",
+          click_count: 2,
+          scroll_event_count: 1,
+          scroll_depth_percent: 67,
+          frustration_events: 0,
+          total_event_count: 9,
+          device_category: "Mobile",
+          browser_name: "Safari",
+          browser_version: "17",
+          os_name: "iOS",
+          os_version: "17.4",
+        }]);
+      }
+      if (requestUrl.pathname === `/api/v1/projects/project-two/sessions/${sessionId}`) {
+        return response({
+          session_id: sessionId,
+          started_at: "2026-12-15T10:00:00Z",
+          duration_seconds: 45,
+          recording_status: "Interrupted",
+          page_url: "https://second.example/pricing",
+          click_count: 2,
+          scroll_event_count: 1,
+          scroll_depth_percent: 67,
+          frustration_events: 0,
+          total_event_count: 9,
+          device_category: "Mobile",
+          browser_name: "Safari",
+          browser_version: "17",
+          os_name: "iOS",
+          os_version: "17.4",
+          events: [
+            {
+              timestamp: "2026-12-15T10:00:00Z",
+              event_type: "rrweb:full-snapshot",
+              data: {
+                type: 2,
+                timestamp: Date.parse("2026-12-15T10:00:00Z"),
+                data: { node: { type: 0, childNodes: [] } },
+              },
+            },
+            {
+              timestamp: "2026-12-15T10:00:00Z",
+              event_type: "page_view",
+              data: { page_url: "https://second.example/" },
+            },
+            {
+              timestamp: "2026-12-15T10:00:10Z",
+              event_type: "click",
+              data: { x: 10, y: 20, target_tag: "button" },
+            },
+            {
+              timestamp: "2026-12-15T10:00:20Z",
+              event_type: "scroll",
+              data: {
+                y: 300,
+                depth_percent: 67,
+                document_height: 900,
+                viewport_height: 300,
+              },
+            },
+            {
+              timestamp: "2026-12-15T10:00:30Z",
+              event_type: "page_view",
+              data: { page_url: "https://second.example/pricing?private=value" },
+            },
+            {
+              timestamp: "2026-12-15T10:00:35Z",
+              event_type: "javascript_error",
+              data: { name: "Error", message: "private details" },
+            },
+            {
+              timestamp: "2026-12-15T10:00:40Z",
+              event_type: "custom_event",
+              data: { secret: "not rendered" },
+            },
+          ],
+          event_offset: 0,
+          has_more_events: false,
+        });
+      }
+      throw new Error(`Unexpected API request: ${requestUrl.pathname}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await import("./app");
+    await waitFor(() => Boolean(document.querySelector(".project-dashboard-link")));
+
+    const dashboardLinks = [...document.querySelectorAll<HTMLAnchorElement>(".project-dashboard-link")];
+    expect(dashboardLinks).toHaveLength(2);
+    expect(dashboardLinks[1].getAttribute("href")).toBe("#/projects/project-two/dashboard");
+    dashboardLinks[1].click();
+    await waitFor(() => Boolean(document.querySelector(".project-metric-grid")));
+    expect(document.querySelector(".project-sidebar-name")?.textContent).toContain("Second site");
+    expect(document.querySelector(".project-metric-grid .metric-card strong")?.textContent).toBe("7");
+    expect(document.querySelector(".project-dashboard-page")?.textContent).toContain("Safari");
+    expect(document.querySelector(".project-dashboard-page")?.textContent).toContain("17.4");
+    expect(document.querySelector(".app-shell")?.textContent).not.toContain("120");
+    expect(requests).toContain("/api/v1/projects/project-two/analytics");
+    expect(requests).not.toContain("/api/v1/projects/project-one/analytics");
+
+    window.location.hash = "#/projects/project-two/recordings";
+    await waitFor(() => Boolean(document.querySelector(".recording-row[href]")));
+    expect(document.querySelector(".recording-row")?.textContent).toContain("session-two");
+    document.querySelector<HTMLAnchorElement>(".recording-row[href]")?.click();
+    await waitFor(() => Boolean(document.querySelector(".replay-layout")));
+    expect(document.querySelector(".project-side-nav .active")?.textContent).toContain("Recordings");
+    expect(document.querySelector(".replay-message")?.textContent).toBe("");
+    expect(document.querySelectorAll(".replay-activity-item")).toHaveLength(6);
+    expect(document.querySelectorAll(".timeline-marker")).toHaveLength(2);
+    expect(document.querySelector(".replay-activity-timeline")?.textContent)
+      .not.toContain("private details");
+    expect(document.querySelector(".replay-activity-timeline")?.textContent)
+      .not.toContain("private=value");
+    document.querySelector<HTMLButtonElement>('[data-activity-index="2"]')?.click();
+    expect(replayMock.pause).toHaveBeenCalledWith(20_000);
+    document.querySelector<HTMLButtonElement>("[data-replay-restart]")?.click();
+    expect(replayMock.pause).toHaveBeenCalledWith(0);
+    expect(replayMock.play).toHaveBeenCalledWith(0);
+    expect(document.querySelector(".replay-activity-timeline")?.textContent)
+      .toContain("Custom event");
+
+    window.location.hash = "#/projects/project-two/settings";
+    await waitFor(() => Boolean(document.querySelector("[data-project-settings-form]")));
+    expect(document.querySelector(".project-key-control code")?.textContent)
+      .toBe("bc_live_B12345678901234567890123");
+    expect(document.querySelector("[data-install-snippet]")?.textContent)
+      .toContain("https://cdn.example.test/replay.js");
+    expect(document.querySelector("[data-install-snippet]")?.textContent)
+      .toContain("bc_live_B12345678901234567890123");
+    expect(localStorage.getItem("brightcone.project.key")).toBeNull();
+    expect(sessionStorage.getItem("brightcone.project.key")).toBeNull();
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    document.body.innerHTML = "";
+    window.location.hash = "";
+  });
+});

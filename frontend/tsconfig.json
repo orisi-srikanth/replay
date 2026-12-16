@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "src/global.d.ts",
+    "src/app.ts",
+    "src/services.ts",
+    "src/theme.ts",
+    "src/types.ts",
+    "src/install.ts",
+    "src/sdk/**/*.ts"
+  ]
+}
