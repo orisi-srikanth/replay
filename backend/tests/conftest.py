@@ -7,7 +7,11 @@ os.environ["APP_ENV"] = "test"
 os.environ["DATABASE_URL"] = "sqlite+pysqlite://"
 os.environ["JWT_SECRET_KEY"] = "test-only-signing-key-with-at-least-32-bytes"
 os.environ["REFRESH_COOKIE_SECURE"] = "false"
-os.environ["CORS_ORIGINS"] = '["http://localhost:5173","http://127.0.0.1:5173","https://session-replay-5g.vercel.app"]'
+os.environ["CORS_ORIGINS"] = (
+    '["http://localhost:5173","http://127.0.0.1:5173",'
+    '"https://session-replay-5g.vercel.app",'
+    '"https://session-replay-5g-pnvvsourd-amigos-1cfb.vercel.app"]'
+)
 os.environ["AUTH_RATE_LIMIT"] = "100/minute"
 os.environ["RATE_LIMIT_STORAGE_URI"] = "memory://"
 

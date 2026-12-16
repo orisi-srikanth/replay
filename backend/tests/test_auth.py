@@ -196,6 +196,7 @@ def test_cors_preflight_allows_local_frontend_origins(client: TestClient) -> Non
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "https://session-replay-5g.vercel.app",
+        "https://session-replay-5g-pnvvsourd-amigos-1cfb.vercel.app",
     ):
         response = client.options(
             "/api/v1/auth/signup",
@@ -213,13 +214,17 @@ def test_cors_preflight_allows_local_frontend_origins(client: TestClient) -> Non
         assert "authorization" in allowed_headers
         assert "content-type" in allowed_headers
 
-    unauthorized = client.get(
-        "/api/v1/projects",
-        headers={"Origin": "https://session-replay-5g.vercel.app"},
-    )
-    assert unauthorized.status_code == 401
-    assert unauthorized.headers["access-control-allow-origin"] == "https://session-replay-5g.vercel.app"
-    assert unauthorized.headers["access-control-allow-credentials"] == "true"
+    for origin in (
+        "https://session-replay-5g.vercel.app",
+        "https://session-replay-5g-pnvvsourd-amigos-1cfb.vercel.app",
+    ):
+        unauthorized = client.get(
+            "/api/v1/projects",
+            headers={"Origin": origin},
+        )
+        assert unauthorized.status_code == 401
+        assert unauthorized.headers["access-control-allow-origin"] == origin
+        assert unauthorized.headers["access-control-allow-credentials"] == "true"
 
     blocked = client.options(
         "/api/v1/auth/signup",

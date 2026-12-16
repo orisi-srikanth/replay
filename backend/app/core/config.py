@@ -29,6 +29,7 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "https://session-replay-5g.vercel.app",
+        "https://session-replay-5g-pnvvsourd-amigos-1cfb.vercel.app",
     ]
     refresh_cookie_secure: bool = True
     refresh_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
