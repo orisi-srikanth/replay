@@ -28,6 +28,10 @@ class InvalidRefreshTokenError(Exception):
     pass
 
 
+class ExpiredRefreshTokenError(InvalidRefreshTokenError):
+    pass
+
+
 class RefreshTokenReuseError(InvalidRefreshTokenError):
     pass
 
@@ -136,7 +140,7 @@ def rotate_refresh_session(
     if expires_at <= now:
         record.revoked_at = now
         db.commit()
-        raise InvalidRefreshTokenError
+        raise ExpiredRefreshTokenError
 
     user = db.get(User, record.user_id)
     if user is None or not user.is_active:

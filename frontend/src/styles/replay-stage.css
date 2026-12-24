@@ -1,0 +1,88 @@
+.replayer-wrapper {
+  position: relative;
+  transform-origin: top left;
+}
+.replayer-wrapper iframe {
+  background: #ffffff;
+  color-scheme: light;
+}
+.replayer-mouse {
+  position: absolute;
+  z-index: 4;
+  width: 20px;
+  height: 20px;
+  transition: left .05s linear, top .05s linear;
+  background-size: contain;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111111' stroke='%23ffffff' stroke-width='1.5'%3E%3Cpath d='M5 3l14 9-6 2-3 6z'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.replayer-mouse::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(111, 88, 232, .32);
+  transform: translate(-50%, -50%);
+}
+.replayer-mouse.active::after {
+  animation: replay-dot-tap .25s ease-out 1;
+}
+.replayer-mouse-tail {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.replay-click-wave {
+  position: absolute;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.replay-click-wave span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--purple);
+  border-radius: 50%;
+  background: rgba(111, 88, 232, .14);
+  transform: translate(-50%, -50%) scale(.4);
+  opacity: .95;
+  animation: replay-click-wave .68s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.replay-click-wave span:nth-child(2) {
+  border-width: 1.5px;
+  background: transparent;
+  animation-delay: .12s;
+}
+@keyframes replay-dot-tap {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: .45;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(.65);
+    opacity: .8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: .35;
+  }
+}
+@keyframes replay-click-wave {
+  0% {
+    width: 14px;
+    height: 14px;
+    opacity: .95;
+  }
+  100% {
+    width: 58px;
+    height: 58px;
+    opacity: 0;
+  }
+}

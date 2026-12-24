@@ -7,7 +7,12 @@ import { setAuthLoading } from "./pages/auth";
 import { serviceErrorPage } from "./pages/overview";
 import { authService, projectService, serviceMode } from "./services";
 import { toggleTheme } from "./theme";
-import { root, setMessage, setPendingNotification } from "./utils/dom";
+import {
+  root,
+  setMessage,
+  setPendingNotification,
+  showPendingNotification,
+} from "./utils/dom";
 import { authReturnTo, navigate, route } from "./utils/routing";
 
 export function attachInteractions(onRender: () => Promise<void>): void {
@@ -18,6 +23,32 @@ export function attachInteractions(onRender: () => Promise<void>): void {
     button.addEventListener("click", () => {
       const projectId = button.dataset.deleteProject;
       if (projectId) showDeleteProjectDialog(projectId);
+    });
+  });
+  root?.querySelectorAll<HTMLButtonElement>("[data-delete-session]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const sessionId = button.dataset.deleteSession;
+      const projectId = button.dataset.projectId;
+      if (!sessionId || !projectId) return;
+      if (!window.confirm("Delete this recorded session and all of its replay events? This cannot be undone.")) {
+        return;
+      }
+      button.disabled = true;
+      try {
+        await projectService.deleteSession(projectId, sessionId);
+        setPendingNotification("Session deleted successfully.");
+        if (route().split("?")[0].includes("/sessions/")) {
+          navigate(`/projects/${encodeURIComponent(projectId)}/recordings`);
+          return;
+        }
+        await onRender();
+      } catch (error) {
+        button.disabled = false;
+        setPendingNotification(
+          error instanceof Error ? error.message : "Unable to delete session.",
+        );
+        showPendingNotification();
+      }
     });
   });
   root?.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((button) => {
@@ -131,9 +162,20 @@ export function attachInteractions(onRender: () => Promise<void>): void {
     const message = form.querySelector<HTMLElement>(".settings-message");
     const name = form.elements.namedItem("name") as HTMLInputElement;
     const url = form.elements.namedItem("url") as HTMLInputElement;
+    const originsField = form.elements.namedItem("allowedOrigins") as HTMLTextAreaElement | null;
+    const allowedOrigins = originsField
+      ? originsField.value
+          .split(/[\n,]/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : undefined;
     const projectId = decodeURIComponent(route().split("?")[0].split("/")[2] ?? "");
     try {
-      await projectService.update(projectId, { name: name.value, url: url.value });
+      await projectService.update(projectId, {
+        name: name.value,
+        url: url.value,
+        ...(allowedOrigins && allowedOrigins.length > 0 ? { allowedOrigins } : {}),
+      });
       setPendingNotification("Project settings saved.");
       await onRender();
     } catch (error) {

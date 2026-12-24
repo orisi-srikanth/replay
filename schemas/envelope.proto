@@ -1,0 +1,32 @@
+// Canonical wire-format specification for Brightcone Replay ingestion batches.
+syntax = "proto3";
+
+package brightcone.replay.v1;
+
+message SessionMetadata {
+  string device_category = 1;
+  string browser_name = 2;
+  string browser_version = 3;
+  string os_name = 4;
+  string os_version = 5;
+}
+
+message IngestEvent {
+  string event_id = 1;
+  string timestamp = 2;
+  string event_type = 3;
+  string data_json = 4;
+}
+
+message IngestBatch {
+  string project_key = 1;
+  string session_id = 2;
+  optional string pseudonymous_user_id = 3;
+  optional SessionMetadata session_metadata = 4;
+  repeated IngestEvent events = 5;
+}
+
+message IngestResult {
+  int32 accepted = 1;
+  int32 received = 2;
+}

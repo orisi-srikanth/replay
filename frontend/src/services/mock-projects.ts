@@ -74,6 +74,10 @@ export class MockProjectAdapter implements ProjectAdapter {
     throw new ApiError("Session replay is unavailable in preview mode.", 501);
   }
 
+  async deleteSession(): Promise<void> {
+    throw new ApiError("Session deletion is unavailable in preview mode.", 501);
+  }
+
   async rotateKey(): Promise<Project> {
     throw new ApiError("Project-key rotation is unavailable for this project.", 501);
   }

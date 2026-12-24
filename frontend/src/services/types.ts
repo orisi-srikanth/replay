@@ -36,6 +36,7 @@ export interface ApiProject {
   id: string;
   website_name: string;
   website_url: string;
+  allowed_origins?: string[];
   industry: string;
   created_at: string;
   is_active: boolean;
@@ -78,5 +79,6 @@ export interface ProjectAdapter {
   analytics(id: string): Promise<ProjectAnalytics>;
   sessions(id: string): Promise<SessionSummary[]>;
   session(id: string, sessionId: string): Promise<SessionDetail>;
+  deleteSession(projectId: string, sessionId: string): Promise<void>;
   clearEphemeralKeys(): void;
 }

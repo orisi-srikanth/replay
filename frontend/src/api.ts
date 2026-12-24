@@ -30,6 +30,33 @@ export function normalizeApiBaseUrl(value?: string): string {
   return trimmed;
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+export function resolveLocalDevApiBaseUrl(
+  normalizedUrl: string,
+  pageOrigin = typeof window === "undefined" ? "" : window.location.origin,
+  isDev = import.meta.env.DEV && import.meta.env.MODE !== "test",
+): string {
+  if (!isDev || !pageOrigin) return normalizedUrl;
+  try {
+    const apiUrl = new URL(normalizedUrl);
+    const browserUrl = new URL(pageOrigin);
+    if (
+      isLoopbackHost(apiUrl.hostname) &&
+      isLoopbackHost(browserUrl.hostname) &&
+      apiUrl.hostname !== browserUrl.hostname
+    ) {
+      const apiPath = apiUrl.pathname.replace(/\/+$/, "") || "/api/v1";
+      return `${browserUrl.origin}${apiPath}`;
+    }
+  } catch {
+    return normalizedUrl;
+  }
+  return normalizedUrl;
+}
+
 export function normalizeReplayApiBaseUrl(
   value?: string,
   fallbackBaseUrl = API_BASE_URL,
@@ -47,10 +74,11 @@ export function normalizeReplayApiBaseUrl(
   return fallbackBaseUrl;
 }
 
-export const API_BASE_URL = normalizeApiBaseUrl(configuredBaseUrl);
+const normalizedConfiguredBaseUrl = normalizeApiBaseUrl(configuredBaseUrl);
+export const API_BASE_URL = resolveLocalDevApiBaseUrl(normalizedConfiguredBaseUrl);
 export const REPLAY_API_BASE_URL = normalizeReplayApiBaseUrl(
   configuredReplayBaseUrl,
-  API_BASE_URL,
+  normalizedConfiguredBaseUrl,
 );
 
 export class ApiError extends Error {

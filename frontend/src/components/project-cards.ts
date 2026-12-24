@@ -11,7 +11,8 @@ export function emptyProjects(): string {
 }
 
 export function projectRow(project: Project): string {
-  return `<article class="project-row"><span class="project-logo">${icon("globe")}</span><span class="project-info"><b>${escapeHtml(project.name)}</b><small>${escapeHtml(project.url)}</small></span><span class="industry-chip">${escapeHtml(project.industry)}</span><span class="project-created">Created ${new Date(project.createdAt).toLocaleDateString()}</span><a class="button button-outline button-small project-dashboard-link" href="#/projects/${encodeURIComponent(project.id)}/dashboard">View Dashboard ${icon("arrow")}</a><a class="project-detail-link" href="#/projects/${encodeURIComponent(project.id)}" aria-label="View ${escapeHtml(project.name)} project details">${icon("arrow")}</a></article>`;
+  const projectHref = `#/projects/${encodeURIComponent(project.id)}`;
+  return `<article class="project-row"><span class="project-logo">${icon("globe")}</span><span class="project-info"><a class="project-row-link" href="${projectHref}" aria-label="Open ${escapeHtml(project.name)} project details"><b>${escapeHtml(project.name)}</b></a><small>${escapeHtml(project.url)}</small></span><span class="industry-chip">${escapeHtml(project.industry)}</span><span class="project-created">Created ${new Date(project.createdAt).toLocaleDateString()}</span><a class="button button-outline button-small project-dashboard-link" href="${projectHref}/dashboard">View Dashboard ${icon("arrow")}</a></article>`;
 }
 
 export function installSdkCard(project: Project): string {

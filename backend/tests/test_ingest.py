@@ -1,3 +1,4 @@
+import gzip
 import json
 from uuid import uuid4
 
@@ -6,6 +7,7 @@ from sqlalchemy import select
 
 from app.core.database import SessionLocal
 from app.models.replay_event import ReplayEvent
+from app.models.replay_event_chunk import ReplayEventChunk
 from app.models.replay_session_metadata import ReplaySessionMetadata
 
 PASSWORD = "Strong-Password-123!"
@@ -54,6 +56,90 @@ def event_batch(project_key: str, event_id: str | None = None) -> dict:
             }
         ],
     }
+
+
+def test_multiple_allowed_origins_control_ingestion(client: TestClient) -> None:
+    signup = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "Origins Owner",
+            "email": "origins-owner@example.com",
+            "password": PASSWORD,
+        },
+    )
+    assert signup.status_code == 201
+    token = client.post(
+        "/api/v1/auth/login",
+        json={"email": "origins-owner@example.com", "password": PASSWORD},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    created = client.post(
+        "/api/v1/projects",
+        json={
+            "website_name": "Multi Origin App",
+            "website_url": "https://app.example.com/dashboard",
+            "industry": "Technology",
+            "allowed_origins": [
+                "https://staging.example.com/",
+                "http://localhost:5173",
+            ],
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    body = created.json()
+    project_id = body["id"]
+    project_key = body["project_key"]
+    assert body["allowed_origins"] == [
+        "https://app.example.com",
+        "https://staging.example.com",
+        "http://localhost:5173",
+    ]
+
+    for allowed_origin in (
+        "https://app.example.com",
+        "https://staging.example.com",
+        "http://localhost:5173",
+    ):
+        resp = client.post(
+            "/v1/ingest",
+            json=event_batch(project_key),
+            headers={"Origin": allowed_origin},
+        )
+        assert resp.status_code == 202
+
+    blocked = client.post(
+        "/v1/ingest",
+        json=event_batch(project_key),
+        headers={"Origin": "https://evil.example.com"},
+    )
+    assert blocked.status_code == 403
+
+    bad_wildcard = client.patch(
+        f"/api/v1/projects/{project_id}",
+        json={"allowed_origins": ["https://*.example.com"]},
+        headers=headers,
+    )
+    assert bad_wildcard.status_code == 422
+
+    updated = client.patch(
+        f"/api/v1/projects/{project_id}",
+        json={"allowed_origins": ["https://prod.example.com"]},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["allowed_origins"] == ["https://prod.example.com"]
+    assert client.post(
+        "/v1/ingest",
+        json=event_batch(project_key),
+        headers={"Origin": "https://staging.example.com"},
+    ).status_code == 403
+    assert client.post(
+        "/v1/ingest",
+        json=event_batch(project_key),
+        headers={"Origin": "https://prod.example.com"},
+    ).status_code == 202
 
 
 def test_ingestion_stores_events_and_is_idempotent(client: TestClient) -> None:
@@ -147,3 +233,131 @@ def test_ingestion_cors_allows_project_origins_without_credentials(
     assert preflight.status_code == 204
     assert preflight.headers["access-control-allow-origin"] == "*"
     assert "POST" in preflight.headers["access-control-allow-methods"]
+
+
+def test_ingestion_stores_pseudonymous_user_id_and_rejects_raw_email(
+    client: TestClient,
+) -> None:
+    _, project_key = create_project(client)
+    headers = {"Origin": "https://example.com"}
+
+    rejected = client.post(
+        "/api/v1/ingest/events",
+        json={**event_batch(project_key), "pseudonymous_user_id": "alice@gmail.com"},
+        headers=headers,
+    )
+    assert rejected.status_code == 422
+
+    first_batch = {
+        **event_batch(project_key),
+        "pseudonymous_user_id": "usr_alpha123",
+    }
+    second_batch = {
+        **event_batch(project_key),
+        "pseudonymous_user_id": "usr_alpha123",
+    }
+    first = client.post("/api/v1/ingest/events", json=first_batch, headers=headers)
+    second = client.post("/api/v1/ingest/events", json=second_batch, headers=headers)
+
+    assert first.status_code == second.status_code == 202
+    with SessionLocal() as db:
+        metadata_rows = db.scalars(select(ReplaySessionMetadata)).all()
+    assert len(metadata_rows) == 2
+    assert {row.pseudonymous_user_id for row in metadata_rows} == {"usr_alpha123"}
+    assert len({row.session_id for row in metadata_rows}) == 2
+
+
+def test_chunked_large_snapshot_and_gzip_ingestion(client: TestClient) -> None:
+    project_id, project_key = create_project(client)
+    session_id = str(uuid4())
+    event_id = str(uuid4())
+    large_payload = {"type": 2, "data": {"html": "x" * 120_000}}
+    serialized = json.dumps(large_payload)
+    midpoint = len(serialized) // 2
+    headers = {"Origin": "https://example.com"}
+
+    # Send chunk 1 first (out of order) compressed with gzip, then duplicate chunk 1, then chunk 0.
+    first_batch = gzip.compress(
+        json.dumps(
+            {
+                "project_key": project_key,
+                "session_id": session_id,
+                "pseudonymous_user_id": "usr_chunked1",
+                "event_chunks": [
+                    {
+                        "event_id": event_id,
+                        "timestamp": "2026-12-15T12:00:00Z",
+                        "event_type": "rrweb:2",
+                        "chunk_index": 1,
+                        "total_chunks": 2,
+                        "payload_chunk": serialized[midpoint:],
+                    }
+                ],
+            }
+        ).encode("utf-8")
+    )
+    resp1 = client.post(
+        "/api/v1/ingest/events",
+        content=first_batch,
+        headers={
+            **headers,
+            "Content-Type": "application/json",
+            "Content-Encoding": "gzip",
+        },
+    )
+    assert resp1.status_code == 202
+    assert resp1.json() == {"accepted": 1, "received": 1}
+
+    second_batch = {
+        "project_key": project_key,
+        "session_id": session_id,
+        "event_chunks": [
+            {
+                "event_id": event_id,
+                "timestamp": "2026-12-15T12:00:00Z",
+                "event_type": "rrweb:2",
+                "chunk_index": 1,
+                "total_chunks": 2,
+                "payload_chunk": serialized[midpoint:],
+            },
+            {
+                "event_id": event_id,
+                "timestamp": "2026-12-15T12:00:00Z",
+                "event_type": "rrweb:2",
+                "chunk_index": 0,
+                "total_chunks": 2,
+                "payload_chunk": serialized[:midpoint],
+            },
+        ],
+    }
+    resp2 = client.post("/api/v1/ingest/events", json=second_batch, headers=headers)
+    assert resp2.status_code == 202
+    assert resp2.json() == {"accepted": 1, "received": 2}
+
+    with SessionLocal() as db:
+        events = db.scalars(select(ReplayEvent)).all()
+        remaining_chunks = db.scalars(select(ReplayEventChunk)).all()
+    assert len(events) == 1
+    assert str(events[0].event_id) == event_id
+    assert events[0].payload == large_payload
+    assert remaining_chunks == []
+
+    bad_gzip = client.post(
+        "/api/v1/ingest/events",
+        content=b"not-valid-gzip",
+        headers={**headers, "Content-Type": "application/json", "Content-Encoding": "gzip"},
+    )
+    assert bad_gzip.status_code == 422
+
+    # Ensure owner CORS preflight allows Content-Encoding on ingestion endpoint.
+    preflight = client.options(
+        "/api/v1/ingest/events",
+        headers={
+            "Origin": "https://example.com",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type, content-encoding",
+        },
+    )
+    assert preflight.status_code == 204
+    assert "content-encoding" in preflight.headers["access-control-allow-headers"].lower()
+    assert project_id

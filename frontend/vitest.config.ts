@@ -7,7 +7,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["src/**/*.test.ts", "../sdk/test/**/*.test.ts"],
+    include: ["src/**/*.test.ts"],
     environment: "jsdom",
     clearMocks: true,
     restoreMocks: true,

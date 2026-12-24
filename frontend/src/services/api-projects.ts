@@ -25,15 +25,19 @@ export class ApiProjectAdapter implements ProjectAdapter {
   }
 
   async create(input: ProjectInput): Promise<Project> {
+    const payload: Record<string, unknown> = {
+      website_name: input.name.trim(),
+      website_url: input.url.trim(),
+      industry: input.industry,
+    };
+    if (input.allowedOrigins && input.allowedOrigins.length > 0) {
+      payload.allowed_origins = input.allowedOrigins;
+    }
     const project = await this.authorizedRequest<ApiProject & { project_key: string }>(
       "/projects",
       {
         method: "POST",
-        body: JSON.stringify({
-          website_name: input.name.trim(),
-          website_url: input.url.trim(),
-          industry: input.industry,
-        }),
+        body: JSON.stringify(payload),
       },
     );
     this.issuedKeys.set(project.id, project.project_key);
@@ -54,10 +58,11 @@ export class ApiProjectAdapter implements ProjectAdapter {
   }
 
   async update(id: string, input: Partial<ProjectInput>): Promise<Project> {
-    const body: Record<string, string> = {};
+    const body: Record<string, unknown> = {};
     if (input.name !== undefined) body.website_name = input.name.trim();
     if (input.url !== undefined) body.website_url = input.url.trim();
     if (input.industry !== undefined) body.industry = input.industry;
+    if (input.allowedOrigins !== undefined) body.allowed_origins = input.allowedOrigins;
     const project = await this.authorizedRequest<ApiProject>(
       `/projects/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify(body) },
@@ -134,6 +139,13 @@ export class ApiProjectAdapter implements ProjectAdapter {
     return { ...firstPage, events, has_more_events: false };
   }
 
+  async deleteSession(projectId: string, sessionId: string): Promise<void> {
+    await this.authorizedRequest<void>(
+      `/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}`,
+      { method: "DELETE" },
+    );
+  }
+
   clearEphemeralKeys(): void {
     this.issuedKeys.clear();
   }
@@ -142,7 +154,7 @@ export class ApiProjectAdapter implements ProjectAdapter {
     path: string,
     init: RequestInit = {},
   ): Promise<T> {
-    let token = await this.auth.getAccessToken();
+    const token = await this.auth.getAccessToken();
     if (!token) {
       throw new ApiError("Your session has expired. Please sign in again.", 401, "unauthorized");
     }
@@ -150,9 +162,11 @@ export class ApiProjectAdapter implements ProjectAdapter {
       return await apiRequest<T>(path, init, token);
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
-      token = await this.auth.refreshAccessToken();
-      if (!token) throw error;
-      return apiRequest<T>(path, init, token);
+      const refreshedToken = await this.auth.refreshAccessToken(token);
+      if (!refreshedToken) {
+        throw new ApiError("Your session has expired. Please sign in again.", 401, "unauthorized");
+      }
+      return apiRequest<T>(path, init, refreshedToken);
     }
   }
 
@@ -165,6 +179,7 @@ export class ApiProjectAdapter implements ProjectAdapter {
       id: project.id,
       name: project.website_name,
       url: project.website_url,
+      allowedOrigins: project.allowed_origins,
       industry: project.industry,
       createdAt: project.created_at,
       projectKey,

@@ -8,21 +8,23 @@ const options = {
 };
 
 describe("SDK installation snippets", () => {
-  it("uses the supplied backend-issued key and configured URLs", () => {
+  it("uses the async loader with backend-issued key and configured URLs", () => {
     const snippet = createInstallSnippet({ ...options, framework: "html" });
 
-    expect(snippet).toContain(`src="${options.sdkUrl}"`);
-    expect(snippet).toContain(`data-project-key="${options.projectKey}"`);
-    expect(snippet).toContain(`data-api-base-url="${options.apiBaseUrl}"`);
-    expect(snippet).toContain("defer");
+    expect(snippet).toContain("w.replay = w.replay || function(){ (w.replay.q = w.replay.q || []).push(arguments) };");
+    expect(snippet).toContain("s.async = true;");
+    expect(snippet).toContain(`s.src = '${options.sdkUrl}';`);
+    expect(snippet).toContain("s.setAttribute('data-project', k);");
+    expect(snippet).toContain(`s.setAttribute('data-api-base-url', '${options.apiBaseUrl}');`);
+    expect(snippet).toContain(`})(window, document, '${options.projectKey}');`);
   });
 
   it("provides React/Vite and Next.js installation examples", () => {
     expect(createInstallSnippet({ ...options, framework: "react-vite" })).toContain(
       "Add to index.html",
     );
-    expect(createInstallSnippet({ ...options, framework: "nextjs" })).toContain(
-      'import Script from "next/script";',
-    );
+    const nextSnippet = createInstallSnippet({ ...options, framework: "nextjs" });
+    expect(nextSnippet).toContain('import Script from "next/script";');
+    expect(nextSnippet).toContain("s.setAttribute('data-project', k);");
   });
 });

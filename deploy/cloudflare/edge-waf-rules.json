@@ -1,0 +1,51 @@
+{
+  "hostname": "ingest.brightcone.ai",
+  "tls": {
+    "ssl_mode": "strict",
+    "min_tls_version": "1.2",
+    "tls_1_3": "on",
+    "always_use_https": "on",
+    "hsts": {
+      "enabled": true,
+      "max_age": 31536000,
+      "include_subdomains": true,
+      "preload": false
+    }
+  },
+  "cache_rules": [
+    {
+      "description": "Bypass CDN cache for ingestion POST and CORS preflight",
+      "expression": "(http.host eq \"ingest.brightcone.ai\" and starts_with(http.request.uri.path, \"/api/v1/ingest/\"))",
+      "action": "set_cache_settings",
+      "cache": false
+    }
+  ],
+  "waf_custom_rules": [
+    {
+      "description": "Restrict /api/v1/ingest/events to POST and OPTIONS",
+      "expression": "(http.request.uri.path eq \"/api/v1/ingest/events\" and not http.request.method in {\"POST\" \"OPTIONS\"})",
+      "action": "block"
+    },
+    {
+      "description": "Require Origin header on ingestion requests",
+      "expression": "(http.request.uri.path eq \"/api/v1/ingest/events\" and not any(http.request.headers[\"origin\"][*] ne \"\"))",
+      "action": "block"
+    },
+    {
+      "description": "Reject ingestion payloads larger than 1 MiB at edge",
+      "expression": "(http.request.uri.path eq \"/api/v1/ingest/events\" and http.request.body.size > 1048576)",
+      "action": "block"
+    }
+  ],
+  "rate_limiting_rules": [
+    {
+      "description": "Limit ingestion bursts per client IP at edge",
+      "expression": "(http.request.uri.path eq \"/api/v1/ingest/events\" and http.request.method eq \"POST\")",
+      "characteristics": ["ip.src"],
+      "requests_per_period": 120,
+      "period": 60,
+      "mitigation_timeout": 60,
+      "action": "block"
+    }
+  ]
+}

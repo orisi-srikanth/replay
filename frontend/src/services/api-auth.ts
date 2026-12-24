@@ -93,7 +93,15 @@ export class ApiAuthAdapter implements AuthAdapter {
     return user ? this.accessToken : null;
   }
 
-  async refreshAccessToken(): Promise<string | null> {
+  async refreshAccessToken(failedToken?: string): Promise<string | null> {
+    if (
+      failedToken &&
+      this.hasValidAccessToken() &&
+      this.accessToken &&
+      this.accessToken !== failedToken
+    ) {
+      return this.accessToken;
+    }
     if (this.refreshRejected) return null;
     const user = await this.refreshSession();
     return user ? this.accessToken : null;

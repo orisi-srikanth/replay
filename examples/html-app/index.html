@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Brightcone Replay Auth Lifecycle Example</title>
+  <script
+    src="https://cdn.jsdelivr.net/gh/orisi-srikanth/session-replay-sdk@v1.0.0/dist/replay.js"
+    data-project-key="REPLACE_WITH_PROJECT_KEY"
+    data-api-base-url="http://127.0.0.1:8000/api/v1"
+    data-consent="false"
+    defer
+  ></script>
+</head>
+<body>
+  <main>
+    <h1>Authenticated Host App Example</h1>
+    <button id="login-btn" type="button">Log in as pseudonymous user</button>
+    <button id="logout-btn" type="button">Log out</button>
+  </main>
+  <script>
+    document.getElementById("login-btn").addEventListener("click", () => {
+      window.BrightconeReplay?.start({ userId: "usr_example_member_1" });
+    });
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await window.BrightconeReplay?.stop("logout");
+    });
+  </script>
+</body>
+</html>

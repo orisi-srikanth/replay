@@ -1,18 +1,12 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from cryptography.exceptions import InvalidTag
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.core.security import (
-    decrypt_project_key,
-    encrypt_project_key,
-    generate_project_key,
-    hash_secret,
-)
+from app.core.origins import normalize_origin
+from app.core.security import generate_project_key
 from app.models.project import Project
 from app.schemas.project import ProjectCreate, ProjectUpdate
 
@@ -29,15 +23,6 @@ class ProjectKeyGenerationError(Exception):
 
 class ProjectKeyUnavailableError(Exception):
     pass
-
-
-def _project_key_encryption_secret() -> str:
-    settings = get_settings()
-    return (
-        settings.project_key_encryption_key.get_secret_value()
-        if settings.project_key_encryption_key
-        else settings.jwt_secret_key.get_secret_value()
-    )
 
 
 def list_projects(db: Session, *, user_id: UUID) -> list[Project]:
@@ -75,19 +60,24 @@ def create_project(
     user_id: UUID,
     payload: ProjectCreate,
 ) -> tuple[Project, str]:
+    website_url = str(payload.website_url)
+    primary_origin = normalize_origin(website_url)
+    if payload.allowed_origins:
+        allowed_origins = list(payload.allowed_origins)
+        if primary_origin and primary_origin not in allowed_origins:
+            allowed_origins.insert(0, primary_origin)
+    else:
+        allowed_origins = [primary_origin] if primary_origin else []
     for _ in range(MAX_KEY_GENERATION_ATTEMPTS):
         raw_key = generate_project_key()
         project = Project(
             user_id=user_id,
             website_name=payload.website_name,
-            website_url=str(payload.website_url),
+            website_url=website_url,
+            allowed_origins=allowed_origins,
             industry=payload.industry.value,
-            project_key_hash=hash_secret(raw_key),
+            project_key=raw_key,
             project_key_prefix=raw_key[:12],
-            project_key_encrypted=encrypt_project_key(
-                raw_key,
-                _project_key_encryption_secret(),
-            ),
         )
         db.add(project)
         try:
@@ -116,6 +106,11 @@ def update_project(
         elif field == "industry":
             value = value.value
         setattr(project, field, value)
+    if "website_url" in changes and "allowed_origins" not in changes:
+        primary_origin = normalize_origin(project.website_url)
+        existing_origins = list(project.allowed_origins or [])
+        if primary_origin and primary_origin not in existing_origins:
+            project.allowed_origins = [primary_origin, *existing_origins]
     db.commit()
     db.refresh(project)
     return project
@@ -131,12 +126,8 @@ def rotate_project_key(db: Session, *, project: Project) -> tuple[Project, str]:
         raw_key = generate_project_key()
         try:
             with db.begin_nested():
-                project.project_key_hash = hash_secret(raw_key)
+                project.project_key = raw_key
                 project.project_key_prefix = raw_key[:12]
-                project.project_key_encrypted = encrypt_project_key(
-                    raw_key,
-                    _project_key_encryption_secret(),
-                )
                 project.key_rotated_at = datetime.now(UTC)
                 db.flush()
         except IntegrityError as exc:
@@ -150,12 +141,6 @@ def rotate_project_key(db: Session, *, project: Project) -> tuple[Project, str]:
 
 
 def reveal_project_key(project: Project) -> str:
-    if project.project_key_encrypted is None:
+    if not project.project_key or not project.project_key.startswith("bc_"):
         raise ProjectKeyUnavailableError
-    try:
-        return decrypt_project_key(
-            project.project_key_encrypted,
-            _project_key_encryption_secret(),
-        )
-    except (InvalidTag, ValueError, UnicodeDecodeError) as exc:
-        raise ProjectKeyUnavailableError from exc
+    return project.project_key

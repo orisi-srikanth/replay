@@ -4,6 +4,7 @@ import {
   defaultApiBaseUrl,
   normalizeApiBaseUrl,
   normalizeReplayApiBaseUrl,
+  resolveLocalDevApiBaseUrl,
 } from "./api";
 
 describe("default API base URL", () => {
@@ -46,6 +47,37 @@ describe("default API base URL", () => {
     ).toBe("https://session-replay-54ob.onrender.com/api/v1");
     expect(
       normalizeReplayApiBaseUrl("", "http://127.0.0.1:8000/api/v1"),
+    ).toBe("http://127.0.0.1:8000/api/v1");
+  });
+
+  it("uses same-origin Vite proxy URL in dev when localhost UI calls 127.0.0.1 API", () => {
+    expect(
+      resolveLocalDevApiBaseUrl(
+        "http://127.0.0.1:8000/api/v1",
+        "http://localhost:5173",
+        true,
+      ),
+    ).toBe("http://localhost:5173/api/v1");
+    expect(
+      resolveLocalDevApiBaseUrl(
+        "http://127.0.0.1:8000/api/v1",
+        "http://127.0.0.1:5173",
+        true,
+      ),
+    ).toBe("http://127.0.0.1:8000/api/v1");
+    expect(
+      resolveLocalDevApiBaseUrl(
+        "https://session-replay-54ob.onrender.com/api/v1",
+        "http://localhost:5173",
+        true,
+      ),
+    ).toBe("https://session-replay-54ob.onrender.com/api/v1");
+    expect(
+      resolveLocalDevApiBaseUrl(
+        "http://127.0.0.1:8000/api/v1",
+        "http://localhost:5173",
+        false,
+      ),
     ).toBe("http://127.0.0.1:8000/api/v1");
   });
 });

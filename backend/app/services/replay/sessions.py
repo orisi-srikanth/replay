@@ -2,14 +2,16 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models.replay_event import ReplayEvent
+from app.models.replay_event_chunk import ReplayEventChunk
 from app.models.replay_session_metadata import ReplaySessionMetadata
 from app.schemas.replay import RecordedEvent, SessionDetail, SessionSummary
 from app.services.replay.constants import (
     FRUSTRATION_EVENT_TYPES,
+    FRUSTRATION_WEIGHTS,
     LIFECYCLE_EVENT_TYPES,
     RECORDING_FRESHNESS_WINDOW,
     as_utc,
@@ -167,34 +169,46 @@ def session_summaries(
         click_count = 0
         scroll_depth = 0
         frustration_events = 0
+        weighted_frustration = 0.0
+        active_ms_total = 0.0
         for event in session_events:
             data = event.payload
             if event.event_type == "page_view":
                 candidate = data.get("page_url")
                 if isinstance(candidate, str):
                     page_url = candidate
-            elif event.event_type.startswith("rrweb:"):
-                candidate = data.get("page_url")
-                if isinstance(candidate, str):
-                    page_url = page_url or candidate
             elif event.event_type == "click":
                 click_count += 1
             elif event.event_type == "scroll":
                 value = data.get("max_depth_percent", data.get("depth_percent", 0))
                 if isinstance(value, (int, float)):
                     scroll_depth = max(scroll_depth, min(100, max(0, int(value))))
+            elif event.event_type == "engagement":
+                active_ms = data.get("active_ms")
+                if isinstance(active_ms, (int, float)) and active_ms > 0:
+                    active_ms_total = max(active_ms_total, float(active_ms))
             if event.event_type in FRUSTRATION_EVENT_TYPES:
                 frustration_events += 1
+            if event.event_type in FRUSTRATION_WEIGHTS:
+                weighted_frustration += FRUSTRATION_WEIGHTS[event.event_type]
+        duration_seconds = max(0.0, (ended_at - started_at).total_seconds())
+        active_minutes = max(
+            (active_ms_total / 60_000.0) if active_ms_total > 0 else (duration_seconds / 60.0),
+            1.0,
+        )
+        frustration_score = round(weighted_frustration / active_minutes, 2)
         metadata = metadata_by_session.get(session_id)
         summaries[session_id] = SessionSummary(
             session_id=session_id,
+            pseudonymous_user_id=metadata.pseudonymous_user_id if metadata else None,
             started_at=started_at,
-            duration_seconds=max(0.0, (ended_at - started_at).total_seconds()),
+            duration_seconds=duration_seconds,
             page_url=page_url,
             click_count=click_count,
             scroll_event_count=scroll_event_count,
             scroll_depth_percent=scroll_depth,
             frustration_events=frustration_events,
+            frustration_score=frustration_score,
             total_event_count=total_event_count,
             recording_status=statuses.get(session_id, "Interrupted"),
             device_category=metadata.device_category if metadata else "Unknown",
@@ -264,3 +278,33 @@ def get_project_session(
         event_offset=offset,
         has_more_events=offset + len(replay_events) < summary.total_event_count,
     )
+
+
+def delete_project_session(
+    db: Session,
+    *,
+    project_id: UUID,
+    session_id: UUID,
+) -> bool:
+    deleted_metadata = db.execute(
+        delete(ReplaySessionMetadata).where(
+            ReplaySessionMetadata.project_id == project_id,
+            ReplaySessionMetadata.session_id == session_id,
+        )
+    ).rowcount or 0
+    deleted_chunks = db.execute(
+        delete(ReplayEventChunk).where(
+            ReplayEventChunk.project_id == project_id,
+            ReplayEventChunk.session_id == session_id,
+        )
+    ).rowcount or 0
+    deleted_events = db.execute(
+        delete(ReplayEvent).where(
+            ReplayEvent.project_id == project_id,
+            ReplayEvent.session_id == session_id,
+        )
+    ).rowcount or 0
+    if deleted_metadata == 0 and deleted_chunks == 0 and deleted_events == 0:
+        return False
+    db.commit()
+    return True

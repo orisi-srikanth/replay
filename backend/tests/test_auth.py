@@ -1,8 +1,11 @@
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal
+from app.models.refresh_token import RefreshToken
 from app.models.user import User
 
 PASSWORD = "correct-horse-battery"
@@ -236,3 +239,30 @@ def test_cors_preflight_allows_local_frontend_origins(client: TestClient) -> Non
     )
     assert blocked.status_code == 400
     assert "access-control-allow-origin" not in blocked.headers
+
+
+def test_refresh_distinguishes_missing_and_expired_cookies(client: TestClient) -> None:
+    missing = client.post(
+        "/api/v1/auth/refresh",
+        headers={"Origin": "https://session-replay-5g.vercel.app"},
+    )
+    assert missing.status_code == 401
+    assert missing.json()["detail"]["code"] == "missing_refresh_token"
+    assert missing.headers["access-control-allow-origin"] == "https://session-replay-5g.vercel.app"
+    assert missing.headers["access-control-allow-credentials"] == "true"
+
+    create_account(client)
+    login(client)
+    with SessionLocal() as db:
+        token_record = db.scalar(select(RefreshToken))
+        assert token_record is not None
+        token_record.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        db.commit()
+
+    expired = client.post(
+        "/api/v1/auth/refresh",
+        headers={"Origin": "https://session-replay-5g.vercel.app"},
+    )
+    assert expired.status_code == 401
+    assert expired.json()["detail"]["code"] == "expired_refresh_token"
+    assert "max-age=0" in expired.headers["set-cookie"].lower()

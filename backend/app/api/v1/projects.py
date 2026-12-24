@@ -29,6 +29,7 @@ from app.services.project_service import (
     update_project,
 )
 from app.services.replay_service import (
+    delete_project_session,
     get_project_analytics,
     get_project_session,
     list_project_sessions,
@@ -99,13 +100,11 @@ def get_key_status(
 ) -> ProjectKeyStatus:
     project = _owned_project_or_404(db, user=current_user, project_id=project_id)
     project_key: str | None = None
-    message = "This project key was created before persistent key recovery. Rotate it to create a recoverable key."
-    if project.project_key_encrypted is not None:
-        try:
-            project_key = reveal_project_key(project)
-            message = "The current project key is available to its owner."
-        except ProjectKeyUnavailableError:
-            message = "The encrypted key cannot be decrypted. Rotate it to create a new key."
+    message = "The current public project key is available to its owner."
+    try:
+        project_key = reveal_project_key(project)
+    except ProjectKeyUnavailableError:
+        message = "This project key was created before plaintext public keys. Rotate it to issue a new key."
     return ProjectKeyStatus(
         project_id=project.id,
         key_prefix=project.project_key_prefix,
@@ -209,6 +208,31 @@ def project_session(
             detail={"code": "session_not_found", "message": "Session not found."},
         )
     return session
+
+
+@router.delete(
+    "/{project_id}/sessions/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a recorded session and its replay events",
+)
+def remove_project_session(
+    project_id: UUID,
+    session_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    _owned_project_or_404(db, user=current_user, project_id=project_id)
+    deleted = delete_project_session(
+        db,
+        project_id=project_id,
+        session_id=session_id,
+    )
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "session_not_found", "message": "Session not found."},
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.patch("/{project_id}", response_model=ProjectRead, summary="Update a project")

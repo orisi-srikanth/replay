@@ -13,12 +13,18 @@ connect_args = (
     if settings.database_url.startswith("sqlite")
     else {}
 )
-engine_options = {"connect_args": connect_args, "pool_pre_ping": True}
+engine_options: dict[str, Any] = {"connect_args": connect_args, "pool_pre_ping": True}
 if settings.database_url.startswith("sqlite") and (
     settings.database_url.endswith("://")
     or settings.database_url.endswith(":///:memory:")
 ):
     engine_options["poolclass"] = StaticPool
+elif not settings.database_url.startswith("sqlite"):
+    engine_options.update(
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_recycle=settings.db_pool_recycle_seconds,
+    )
 
 engine = create_engine(settings.database_url, **engine_options)
 if settings.database_url.startswith("sqlite"):

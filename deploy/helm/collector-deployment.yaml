@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brightcone-collector
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: brightcone-collector
+  template:
+    metadata:
+      labels:
+        app: brightcone-collector
+    spec:
+      terminationGracePeriodSeconds: 35
+      containers:
+        - name: collector
+          image: brightcone/replay-collector:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: brightcone-collector-secrets
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: brightcone-collector-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: brightcone-collector
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

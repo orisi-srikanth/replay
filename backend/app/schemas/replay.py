@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 class SessionSummary(BaseModel):
     session_id: UUID
+    pseudonymous_user_id: str | None = None
     started_at: datetime
     duration_seconds: float
     page_url: str | None
@@ -14,6 +15,7 @@ class SessionSummary(BaseModel):
     scroll_event_count: int
     scroll_depth_percent: int
     frustration_events: int
+    frustration_score: float = 0.0
     total_event_count: int
     recording_status: Literal["Recording", "Completed", "Interrupted", "Failed"]
     device_category: str = "Unknown"

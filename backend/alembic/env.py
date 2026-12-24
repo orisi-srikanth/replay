@@ -6,10 +6,15 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import get_settings
 from app.core.database import Base
 from app.models import (  # noqa: F401
+    AuditLog,
+    DeletionRequest,
+    Org,
     Project,
     RefreshToken,
     ReplayEvent,
+    ReplayEventChunk,
     ReplaySessionMetadata,
+    SavedSegment,
     User,
 )
 

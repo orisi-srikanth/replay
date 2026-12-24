@@ -1,4 +1,3 @@
-import hashlib
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
@@ -37,7 +36,7 @@ def auth_header(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_project_key_is_encrypted_and_retrievable_only_by_its_owner(client: TestClient) -> None:
+def test_project_key_is_plaintext_public_key_retrievable_by_its_owner(client: TestClient) -> None:
     token = create_user(client, "owner@example.com")
     headers = auth_header(token)
     first = client.post("/api/v1/projects", json=PROJECT_BODY, headers=headers)
@@ -55,18 +54,16 @@ def test_project_key_is_encrypted_and_retrievable_only_by_its_owner(client: Test
     assert any(character.isalpha() for character in first_key[8:])
     assert any(character.isdigit() for character in first_key[8:])
     assert first_key != second_key
-    assert "project_key_hash" not in first.json()
     with SessionLocal() as db:
         stored_project = db.scalar(
             select(Project).where(Project.id == UUID(first.json()["id"]))
         )
     assert stored_project is not None
-    assert stored_project.project_key_hash == hashlib.sha256(
-        first_key.encode("utf-8")
-    ).hexdigest()
-    assert stored_project.project_key_hash != first_key
-    assert stored_project.project_key_encrypted is not None
-    assert first_key not in stored_project.project_key_encrypted
+    assert stored_project.project_key == first_key
+    assert stored_project.sample_rate == 100
+    assert stored_project.masking_mode == "strict"
+    assert stored_project.phi is True
+    assert stored_project.enabled is True
     listed = client.get("/api/v1/projects", headers=headers)
     assert listed.status_code == 200
     assert len(listed.json()) == 2

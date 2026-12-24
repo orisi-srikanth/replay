@@ -20,7 +20,6 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     database_url: str
     jwt_secret_key: SecretStr
-    project_key_encryption_key: SecretStr | None = None
     jwt_algorithm: Literal["HS256"] = "HS256"
     access_token_ttl_minutes: PositiveInt = 15
     refresh_token_ttl_days: PositiveInt = 1
@@ -35,23 +34,18 @@ class Settings(BaseSettings):
     refresh_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     refresh_cookie_name: str = "brightcone_refresh"
     auth_rate_limit: str = "10/minute"
+    ingest_rate_limit: str = "120/minute"
     rate_limit_storage_uri: str = "memory://"
+    trust_proxy_headers: bool = False
+    db_pool_size: PositiveInt = 10
+    db_max_overflow: int = 20
+    db_pool_recycle_seconds: PositiveInt = 1800
 
     @field_validator("jwt_secret_key")
     @classmethod
     def require_long_jwt_secret(cls, value: SecretStr) -> SecretStr:
         if len(value.get_secret_value().encode("utf-8")) < 32:
             raise ValueError("JWT_SECRET_KEY must contain at least 32 bytes.")
-        return value
-
-    @field_validator("project_key_encryption_key")
-    @classmethod
-    def require_long_project_key_encryption_secret(
-        cls,
-        value: SecretStr | None,
-    ) -> SecretStr | None:
-        if value and len(value.get_secret_value().encode("utf-8")) < 32:
-            raise ValueError("PROJECT_KEY_ENCRYPTION_KEY must contain at least 32 bytes.")
         return value
 
     @field_validator("cors_origins", mode="before")
@@ -86,6 +80,13 @@ class Settings(BaseSettings):
         if self.refresh_cookie_samesite == "none" and not self.refresh_cookie_secure:
             raise ValueError("SameSite=None refresh cookies require Secure.")
         if self.app_env == "production":
+            if "trust_proxy_headers" not in self.model_fields_set:
+                self.trust_proxy_headers = True
+            if (
+                "refresh_cookie_samesite" not in self.model_fields_set
+                and self.refresh_cookie_secure
+            ):
+                self.refresh_cookie_samesite = "none"
             if not self.refresh_cookie_secure:
                 raise ValueError("Production refresh cookies must use Secure.")
             if self.rate_limit_storage_uri.startswith("memory://"):

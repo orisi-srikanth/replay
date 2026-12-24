@@ -8,6 +8,7 @@ export interface Project {
   id: string;
   name: string;
   url: string;
+  allowedOrigins?: string[];
   industry: string;
   createdAt: string;
   projectKey?: string;
@@ -19,6 +20,7 @@ export interface Project {
 export interface ProjectInput {
   name: string;
   url: string;
+  allowedOrigins?: string[];
   industry: string;
 }
 
@@ -34,6 +36,7 @@ export interface ProjectKeyStatus {
 
 export interface SessionSummary {
   session_id: string;
+  pseudonymous_user_id?: string | null;
   started_at: string;
   duration_seconds: number;
   recording_status: "Recording" | "Completed" | "Interrupted" | "Failed";
@@ -42,6 +45,7 @@ export interface SessionSummary {
   scroll_event_count: number;
   scroll_depth_percent: number;
   frustration_events: number;
+  frustration_score?: number;
   total_event_count: number;
   device_category: string;
   browser_name: string;

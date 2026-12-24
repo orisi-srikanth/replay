@@ -1,3 +1,4 @@
+import { ApiError } from "./api";
 import { closeSidebar } from "./components/layout";
 import { renderProjectKey } from "./components/project-cards";
 import { mountReplayPlayer, stopReplayPlayer } from "./components/replay-player";
@@ -106,6 +107,10 @@ async function render(): Promise<void> {
       root.innerHTML = page;
     } catch (error) {
       if (version !== renderVersion) return;
+      if (error instanceof ApiError && error.status === 401) {
+        navigate(`/signin?returnTo=${encodeURIComponent(currentRoute)}`);
+        return;
+      }
       root.innerHTML = serviceErrorPage(
         error instanceof Error ? error.message : "Unable to load this page.",
       );

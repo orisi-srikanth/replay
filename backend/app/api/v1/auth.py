@@ -11,6 +11,7 @@ from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse
 from app.schemas.user import UserRead
 from app.services.auth_service import (
     DuplicateEmailError,
+    ExpiredRefreshTokenError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
     RefreshTokenReuseError,
@@ -150,7 +151,10 @@ def refresh(
     if raw_token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "invalid_refresh_token", "message": "A valid refresh token is required."},
+            detail={
+                "code": "missing_refresh_token",
+                "message": "A valid refresh token is required.",
+            },
         )
     try:
         user, rotated_token, _, max_age = rotate_refresh_session(
@@ -160,15 +164,19 @@ def refresh(
         )
     except InvalidRefreshTokenError as exc:
         _clear_refresh_cookie(response, settings)
-        code = "refresh_token_reused" if isinstance(exc, RefreshTokenReuseError) else "invalid_refresh_token"
-        message = (
-            "The refresh-token session was revoked after reuse."
-            if isinstance(exc, RefreshTokenReuseError)
-            else "A valid refresh token is required."
-        )
+        if isinstance(exc, RefreshTokenReuseError):
+            code = "refresh_token_reused"
+            message = "The refresh-token session was revoked after reuse."
+        elif isinstance(exc, ExpiredRefreshTokenError):
+            code = "expired_refresh_token"
+            message = "Your refresh token has expired."
+        else:
+            code = "invalid_refresh_token"
+            message = "A valid refresh token is required."
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": code, "message": message},
+            headers=dict(response.headers),
         ) from exc
 
     _set_refresh_cookie(

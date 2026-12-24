@@ -273,4 +273,95 @@ describe("backend API adapters", () => {
       message: "Enter a valid email address.",
     });
   });
+
+  it("recovers from temporary refresh errors and avoids duplicate refreshes across concurrent 401 calls", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ detail: "Temporary outage" }, 500))
+      .mockResolvedValueOnce(response({
+        access_token: "stale-access-token",
+        expires_in: 900,
+        user: {
+          id: "user-1",
+          full_name: "Taylor Morgan",
+          email: "taylor@example.com",
+        },
+      }))
+      .mockResolvedValueOnce(response({
+        id: "user-1",
+        full_name: "Taylor Morgan",
+        email: "taylor@example.com",
+      }))
+      .mockResolvedValueOnce(response({ detail: { code: "unauthorized", message: "Expired" } }, 401))
+      .mockResolvedValueOnce(response({ detail: { code: "unauthorized", message: "Expired" } }, 401))
+      .mockResolvedValueOnce(response({
+        access_token: "fresh-access-token",
+        expires_in: 900,
+        user: {
+          id: "user-1",
+          full_name: "Taylor Morgan",
+          email: "taylor@example.com",
+        },
+      }))
+      .mockResolvedValueOnce(response({
+        id: "user-1",
+        full_name: "Taylor Morgan",
+        email: "taylor@example.com",
+      }))
+      .mockResolvedValueOnce(response([]))
+      .mockResolvedValueOnce(response({
+        total_sessions: 0,
+        total_page_views: 0,
+        average_session_duration_seconds: 0,
+        total_clicks: 0,
+        scroll_depth_percent: 0,
+        recent_sessions: [],
+        session_trends: [],
+        most_visited_pages: [],
+        device_breakdown: [],
+        browser_breakdown: [],
+        os_breakdown: [],
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+    const auth = new ApiAuthAdapter();
+    const projects = new ApiProjectAdapter(auth);
+
+    await expect(auth.currentUser()).rejects.toMatchObject({ status: 500 });
+    expect(await auth.currentUser()).toMatchObject({ id: "user-1" });
+
+    const [listResult, analyticsResult] = await Promise.all([
+      projects.list(),
+      projects.analytics("project-1"),
+    ]);
+
+    expect(listResult).toEqual([]);
+    expect(analyticsResult.total_sessions).toBe(0);
+    const refreshCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).endsWith("/auth/refresh"),
+    );
+    expect(refreshCalls).toHaveLength(3);
+  });
+
+  it("keeps the in-memory session intact on temporary network failures", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({
+        access_token: "active-token",
+        expires_in: 900,
+        user: {
+          id: "user-1",
+          full_name: "Taylor Morgan",
+          email: "taylor@example.com",
+        },
+      }))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchMock);
+    const auth = new ApiAuthAdapter();
+    const projects = new ApiProjectAdapter(auth);
+
+    await auth.signIn("taylor@example.com", "strong-password");
+    await expect(projects.list()).rejects.toMatchObject({
+      status: 0,
+      code: "api_unavailable",
+    });
+    expect(await auth.getAccessToken()).toBe("active-token");
+  });
 });

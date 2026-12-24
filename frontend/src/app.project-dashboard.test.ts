@@ -11,7 +11,20 @@ const replayMock = vi.hoisted(() => ({
 }));
 
 vi.mock("rrweb", () => ({
-  Replayer: vi.fn(function () {
+  Replayer: vi.fn(function (_events: unknown[], options?: { root?: HTMLElement }) {
+    if (options?.root) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "replayer-wrapper";
+      const mouse = document.createElement("div");
+      mouse.className = "replayer-mouse";
+      mouse.style.left = "42px";
+      mouse.style.top = "64px";
+      const iframe = document.createElement("iframe");
+      iframe.setAttribute("sandbox", "allow-same-origin");
+      wrapper.appendChild(mouse);
+      wrapper.appendChild(iframe);
+      options.root.appendChild(wrapper);
+    }
     replayMock.currentTime = 0;
     replayMock.playing = false;
     replayMock.pause.mockReset().mockImplementation((time?: number) => {
@@ -23,7 +36,18 @@ vi.mock("rrweb", () => ({
       replayMock.playing = true;
     });
     replayMock.setConfig.mockReset();
-    replayMock.on.mockReset();
+    const handlers = new Map<string, Array<(payload?: unknown) => void>>();
+    replayMock.on.mockReset().mockImplementation((event: string, cb: (payload?: unknown) => void) => {
+      const list = handlers.get(event) ?? [];
+      list.push(cb);
+      handlers.set(event, list);
+    });
+    (replayMock as { emit?: (event: string, payload?: unknown) => void }).emit = (
+      event: string,
+      payload?: unknown,
+    ) => {
+      (handlers.get(event) ?? []).forEach((cb) => cb(payload));
+    };
     replayMock.destroy.mockReset();
     return {
       getMetaData: () => ({ totalTime: 60_000 }),
@@ -80,7 +104,8 @@ describe("project dashboard routes", () => {
     };
     const sessionId = "session-two";
     const requests: string[] = [];
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    let deletedSession = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const requestUrl = new URL(String(input));
       requests.push(requestUrl.pathname);
       if (requestUrl.pathname.endsWith("/auth/refresh")) {
@@ -127,6 +152,7 @@ describe("project dashboard routes", () => {
           scroll_depth_percent: 67,
           recent_sessions: [{
             session_id: sessionId,
+            pseudonymous_user_id: "usr_owner42",
             started_at: "2026-12-15T10:00:00Z",
             duration_seconds: 45,
             recording_status: "Interrupted",
@@ -150,8 +176,9 @@ describe("project dashboard routes", () => {
         });
       }
       if (requestUrl.pathname === "/api/v1/projects/project-two/sessions") {
-        return response([{
+        return response(deletedSession ? [] : [{
           session_id: sessionId,
+          pseudonymous_user_id: "usr_owner42",
           started_at: "2026-12-15T10:00:00Z",
           duration_seconds: 45,
           recording_status: "Interrupted",
@@ -168,9 +195,17 @@ describe("project dashboard routes", () => {
           os_version: "17.4",
         }]);
       }
+      if (
+        requestUrl.pathname === `/api/v1/projects/project-two/sessions/${sessionId}` &&
+        init?.method === "DELETE"
+      ) {
+        deletedSession = true;
+        return response(undefined, 204);
+      }
       if (requestUrl.pathname === `/api/v1/projects/project-two/sessions/${sessionId}`) {
         return response({
           session_id: sessionId,
+          pseudonymous_user_id: "usr_owner42",
           started_at: "2026-12-15T10:00:00Z",
           duration_seconds: 45,
           recording_status: "Interrupted",
@@ -260,6 +295,7 @@ describe("project dashboard routes", () => {
     document.querySelector<HTMLAnchorElement>(".recording-row[href]")?.click();
     await waitFor(() => Boolean(document.querySelector(".replay-layout")));
     expect(document.querySelector(".project-side-nav .active")?.textContent).toContain("Recordings");
+    expect(document.querySelector(".replay-session-summary")?.textContent).toContain("usr_owner42");
     expect(document.querySelector(".replay-message")?.textContent).toBe("");
     expect(document.querySelectorAll(".replay-activity-item")).toHaveLength(6);
     expect(document.querySelectorAll(".timeline-marker")).toHaveLength(2);
@@ -267,6 +303,14 @@ describe("project dashboard routes", () => {
       .not.toContain("private details");
     expect(document.querySelector(".replay-activity-timeline")?.textContent)
       .not.toContain("private=value");
+    document.querySelector<HTMLButtonElement>('[data-activity-index="1"]')?.click();
+    expect(document.querySelectorAll(".replay-click-wave")).toHaveLength(1);
+    (replayMock as { emit?: (event: string, payload?: unknown) => void }).emit?.(
+      "mouse-interaction",
+      { type: 2 },
+    );
+    await new Promise((resolve) => queueMicrotask(resolve));
+    expect(document.querySelectorAll(".replay-click-wave")).toHaveLength(2);
     document.querySelector<HTMLButtonElement>('[data-activity-index="2"]')?.click();
     expect(replayMock.pause).toHaveBeenCalledWith(20_000);
     document.querySelector<HTMLButtonElement>("[data-replay-restart]")?.click();
@@ -274,6 +318,13 @@ describe("project dashboard routes", () => {
     expect(replayMock.play).toHaveBeenCalledWith(0);
     expect(document.querySelector(".replay-activity-timeline")?.textContent)
       .toContain("Custom event");
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    window.location.hash = "#/projects/project-two/recordings";
+    await waitFor(() => Boolean(document.querySelector("[data-delete-session]")));
+    document.querySelector<HTMLButtonElement>("[data-delete-session]")?.click();
+    await waitFor(() => Boolean(document.querySelector(".recordings-empty")));
+    expect(deletedSession).toBe(true);
 
     window.location.hash = "#/projects/project-two/settings";
     await waitFor(() => Boolean(document.querySelector("[data-project-settings-form]")));
@@ -284,7 +335,7 @@ describe("project dashboard routes", () => {
     expect(document.querySelector("[data-install-snippet]")?.textContent)
       .toContain("bc_live_B12345678901234567890123");
     expect(document.querySelector("[data-install-snippet]")?.textContent)
-      .toContain('data-api-base-url="https://session-replay-54ob.onrender.com/api/v1"');
+      .toContain("s.setAttribute('data-api-base-url', 'https://session-replay-54ob.onrender.com/api/v1');");
     expect(localStorage.getItem("brightcone.project.key")).toBeNull();
     expect(sessionStorage.getItem("brightcone.project.key")).toBeNull();
   });

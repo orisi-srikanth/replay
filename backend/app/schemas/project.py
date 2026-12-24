@@ -11,6 +11,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.origins import normalize_allowed_origins
+
 
 class Industry(str, Enum):
     TECHNOLOGY = "Technology"
@@ -42,6 +44,7 @@ class ProjectCreate(BaseModel):
     website_name: str = Field(min_length=1, max_length=200)
     website_url: AnyHttpUrl = Field(max_length=2048)
     industry: Industry
+    allowed_origins: list[str] | None = Field(default=None, max_length=20)
 
     @field_validator("website_name")
     @classmethod
@@ -51,6 +54,13 @@ class ProjectCreate(BaseModel):
             raise ValueError("Website name cannot be blank.")
         return normalized
 
+    @field_validator("allowed_origins")
+    @classmethod
+    def validate_allowed_origins(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return normalize_allowed_origins(value)
+
 
 class ProjectUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -58,6 +68,7 @@ class ProjectUpdate(BaseModel):
     website_name: str | None = Field(default=None, min_length=1, max_length=200)
     website_url: AnyHttpUrl | None = Field(default=None, max_length=2048)
     industry: Industry | None = None
+    allowed_origins: list[str] | None = Field(default=None, max_length=20)
 
     @field_validator("website_name")
     @classmethod
@@ -69,11 +80,21 @@ class ProjectUpdate(BaseModel):
             raise ValueError("Website name cannot be blank.")
         return normalized
 
+    @field_validator("allowed_origins")
+    @classmethod
+    def validate_allowed_origins(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        normalized = normalize_allowed_origins(value)
+        if not normalized:
+            raise ValueError("At least one valid allowed origin is required.")
+        return normalized
+
     @model_validator(mode="after")
     def require_update_field(self) -> "ProjectUpdate":
         if not any(
             getattr(self, field) is not None
-            for field in ("website_name", "website_url", "industry")
+            for field in ("website_name", "website_url", "industry", "allowed_origins")
         ):
             raise ValueError("At least one project field must be provided.")
         return self
@@ -85,6 +106,7 @@ class ProjectRead(BaseModel):
     id: UUID
     website_name: str
     website_url: str
+    allowed_origins: list[str] = Field(default_factory=list)
     industry: Industry
     is_active: bool
     project_key_prefix: str

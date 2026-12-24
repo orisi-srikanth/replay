@@ -257,3 +257,124 @@ def test_recording_statuses_follow_explicit_lifecycle_events(client: TestClient)
         "Failed": "Failed",
     }
     assert all(row["total_event_count"] == 1 for row in session_rows)
+
+
+def test_delete_project_session_removes_only_target_project_session(client: TestClient) -> None:
+    owner_token = create_owner(client)
+    client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "Other User",
+            "email": "other-delete-session@example.com",
+            "password": "Strong-Password-123!",
+        },
+    )
+    other_token = client.post(
+        "/api/v1/auth/login",
+        json={"email": "other-delete-session@example.com", "password": "Strong-Password-123!"},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {owner_token}"}
+    other_headers = {"Authorization": f"Bearer {other_token}"}
+
+    first = client.post("/api/v1/projects", json=PROJECT_BODY, headers=headers).json()
+    second = client.post(
+        "/api/v1/projects",
+        json={**PROJECT_BODY, "website_name": "Second"},
+        headers=headers,
+    ).json()
+    shared_session_id = str(uuid4())
+    ingest_project_session(
+        client,
+        project_key=first["project_key"],
+        session_id=shared_session_id,
+        second_page=False,
+    )
+    ingest_project_session(
+        client,
+        project_key=second["project_key"],
+        session_id=shared_session_id,
+        second_page=False,
+    )
+
+    forbidden = client.delete(
+        f"/api/v1/projects/{first['id']}/sessions/{shared_session_id}",
+        headers=other_headers,
+    )
+    assert forbidden.status_code == 404
+
+    deleted = client.delete(
+        f"/api/v1/projects/{first['id']}/sessions/{shared_session_id}",
+        headers=headers,
+    )
+    assert deleted.status_code == 204
+    assert client.get(f"/api/v1/projects/{first['id']}/sessions", headers=headers).json() == []
+    assert len(client.get(f"/api/v1/projects/{second['id']}/sessions", headers=headers).json()) == 1
+    assert client.delete(
+        f"/api/v1/projects/{first['id']}/sessions/{shared_session_id}",
+        headers=headers,
+    ).status_code == 404
+
+
+def test_paused_pagehide_session_stays_interrupted_and_masks_emails(
+    client: TestClient,
+) -> None:
+    token = create_owner(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    project = client.post("/api/v1/projects", json=PROJECT_BODY, headers=headers).json()
+    session_id = str(uuid4())
+    past = datetime.now(UTC) - timedelta(minutes=3)
+
+    response = client.post(
+        "/api/v1/ingest/events",
+        json={
+            "project_key": project["project_key"],
+            "session_id": session_id,
+            "pseudonymous_user_id": "usr_testuser99",
+            "events": [
+                {
+                    "event_id": str(uuid4()),
+                    "timestamp": past.isoformat(),
+                    "event_type": "recording_started",
+                    "data": {},
+                },
+                {
+                    "event_id": str(uuid4()),
+                    "timestamp": (past + timedelta(seconds=10)).isoformat(),
+                    "event_type": "rrweb:full-snapshot",
+                    "data": {
+                        "type": 2,
+                        "timestamp": 1000,
+                        "data": {
+                            "node": {
+                                "type": 3,
+                                "textContent": "Signed in as user@gmail.com",
+                            }
+                        },
+                    },
+                },
+                {
+                    "event_id": str(uuid4()),
+                    "timestamp": (past + timedelta(seconds=15)).isoformat(),
+                    "event_type": "recording_paused",
+                    "data": {"reason": "pagehide"},
+                },
+            ],
+        },
+        headers={"Origin": "https://example.com"},
+    )
+    assert response.status_code == 202
+
+    sessions = client.get(
+        f"/api/v1/projects/{project['id']}/sessions",
+        headers=headers,
+    ).json()
+    assert len(sessions) == 1
+    assert sessions[0]["recording_status"] == "Interrupted"
+    assert sessions[0]["pseudonymous_user_id"] == "usr_testuser99"
+
+    detail = client.get(
+        f"/api/v1/projects/{project['id']}/sessions/{session_id}",
+        headers=headers,
+    )
+    assert "user@gmail.com" not in detail.text
+    assert "[redacted-email]" in detail.text

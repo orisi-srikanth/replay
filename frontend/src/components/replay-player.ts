@@ -7,10 +7,32 @@ import {
   isObjectRecord,
   safeRecordedPageUrl,
 } from "../utils/format";
+import {
+  applyIframeDocumentHardening,
+  sanitizePlaybackEvents,
+  verifyAndHardenReplayIframe,
+} from "../utils/replay-security";
 import { icon } from "./icons";
 
+const CLICK_WAVE_TYPES = new Set([2, 4, 7]);
 let activeReplayer: Replayer | null = null;
 let replayFrame: number | null = null;
+
+function spawnClickWave(container: HTMLElement, x?: number, y?: number): void {
+  const wrapper = container.querySelector<HTMLElement>(".replayer-wrapper") ?? container;
+  const mouse = wrapper.querySelector<HTMLElement>(".replayer-mouse");
+  const left = typeof x === "number" ? `${x}px` : mouse?.style.left ?? "";
+  const top = typeof y === "number" ? `${y}px` : mouse?.style.top ?? "";
+  if (!left || !top) return;
+  const wave = document.createElement("span");
+  wave.className = "replay-click-wave";
+  wave.style.left = left;
+  wave.style.top = top;
+  wave.setAttribute("aria-hidden", "true");
+  wave.innerHTML = "<span></span><span></span>";
+  wrapper.appendChild(wave);
+  window.setTimeout(() => wave.remove(), 750);
+}
 
 export function stopReplayPlayer(): void {
   if (replayFrame !== null) cancelAnimationFrame(replayFrame);
@@ -150,12 +172,33 @@ export function mountReplayPlayer(session: SessionDetail): void {
 
   try {
     container.replaceChildren();
-    const player = new Replayer(events.map(({ rrweb }) => rrweb), {
+    const fitStage = (): void => {
+      const wrapper = container.querySelector<HTMLElement>(".replayer-wrapper");
+      const iframe = wrapper?.querySelector<HTMLIFrameElement>("iframe");
+      if (!wrapper || !iframe) return;
+      const recordedWidth = Number(iframe.getAttribute("width")) || iframe.clientWidth;
+      const availableWidth = container.clientWidth;
+      if (recordedWidth > 0 && availableWidth > 0) {
+        const scale = Math.min(1, availableWidth / recordedWidth);
+        wrapper.style.transform = scale < 1 ? `scale(${scale})` : "";
+      }
+    };
+    const sanitizedEvents = sanitizePlaybackEvents(events.map(({ rrweb }) => rrweb));
+    const player = new Replayer(sanitizedEvents, {
       root: container,
       mouseTail: true,
       showWarning: false,
+      UNSAFE_replayCanvas: false,
     });
+    if (!verifyAndHardenReplayIframe(container)) {
+      player.destroy();
+      container.innerHTML = `<div class="replay-placeholder">${icon("replay")}<p>Replay iframe failed security sandbox verification.</p></div>`;
+      setMessage(message, "Replay playback blocked due to missing iframe isolation.", "error");
+      return;
+    }
+    applyIframeDocumentHardening(container);
     activeReplayer = player;
+    fitStage();
     renderActivityList(true);
     const duration = Math.max(
       player.getMetaData().totalTime,
@@ -248,8 +291,29 @@ export function mountReplayPlayer(session: SessionDetail): void {
       const button = target.closest<HTMLButtonElement>("[data-activity-offset]");
       if (!button || button.disabled) return;
       player.pause(Number(button.dataset.activityOffset));
+      const activityIndex = Number(button.dataset.activityIndex);
+      const selected = Number.isInteger(activityIndex) ? activityEvents[activityIndex] : undefined;
+      if (
+        selected?.event.event_type === "click" &&
+        typeof selected.event.data.x === "number" &&
+        typeof selected.event.data.y === "number"
+      ) {
+        spawnClickWave(container, selected.event.data.x, selected.event.data.y);
+      }
       updatePlayback();
     });
+    player.on("mouse-interaction", (payload: unknown) => {
+      const interactionType = isObjectRecord(payload) ? payload.type : undefined;
+      if (typeof interactionType !== "number" || !CLICK_WAVE_TYPES.has(interactionType)) return;
+      queueMicrotask(() => {
+        if (activeReplayer === player) spawnClickWave(container);
+      });
+    });
+    player.on("fullsnapshot-rebuilded", () => {
+      applyIframeDocumentHardening(container);
+      fitStage();
+    });
+    player.on("resize", fitStage);
     player.on("finish", updatePlayback);
     player.on("pause", updatePlayback);
     player.on("play", updatePlayback);

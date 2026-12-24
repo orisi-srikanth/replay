@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brightcone-replay"
+version = "1.0.0"
+description = "Server-side snippet and pseudonymous user helpers for Brightcone Replay."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["brightcone_replay*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
