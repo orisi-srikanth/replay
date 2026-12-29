@@ -1,4 +1,6 @@
 .footer-main { display: flex; align-items: center; min-height: 95px; gap: 19px; }
+.footer-main .brand { font-size: 18px; }
+.footer-main .brand-logo { height: 40px; }
 .footer-main > p { margin: 0; color: #9695a5; font-size: 11px; }
 .footer-links { display: flex; gap: 23px; margin-left: auto; color: #767588; font-size: 11px; font-weight: 600; }.footer-links a:hover { color: var(--purple); }
 .footer-bottom { display: flex; justify-content: space-between; padding-block: 16px; border-top: 1px solid #f0eff4; color: #aaa9b7; font-size: 10px; }
@@ -32,7 +34,7 @@
 
 .app-shell { display: flex; min-height: 100vh; color: #2b2a40; background: #f8f9fc; }
 .sidebar { position: fixed; z-index: 6; display: flex; flex-direction: column; width: 246px; height: 100vh; padding: 24px 15px 14px; border-right: 1px solid #ebebf2; background: #fff; }
-.sidebar-brand { padding: 1px 9px 28px; }.sidebar-brand .brand { gap: 8px; font-size: 14px; }.sidebar-brand .brand-divider { padding-inline: 2px; }
+.sidebar-brand { padding: 1px 2px 26px; }.sidebar-brand .brand { display: flex; gap: 3px; max-width: 100%; font-size: 15px; letter-spacing: -.45px; }.sidebar-brand .brand-logo { height: 34px; width: auto; max-width: calc(100% - 62px); min-width: 0; }.sidebar-brand .brand-divider { padding-inline: 0; }
 .side-label { margin: 26px 8px 8px; color: #a5a4b1; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
 .side-nav { display: grid; gap: 4px; }.side-nav a { display: flex; align-items: center; gap: 11px; min-height: 39px; padding: 0 10px; border-radius: 7px; color: #777689; font-size: 12px; font-weight: 600; transition: color .18s, background .18s; }.side-nav a:hover { color: #6359d8; background: #f8f7ff; }.side-nav a.active { color: #6157d7; background: #f0efff; }.side-nav a .icon { width: 17px; height: 17px; }.side-external { width: 12px !important; height: 12px !important; margin-left: auto; transform: rotate(-45deg); opacity: .55; }
 .sidebar-bottom { margin-top: auto; }.help-card { padding: 12px; border: 1px solid #eeecfb; border-radius: 10px; background: linear-gradient(140deg,#f8f7ff,#fff); }.help-icon { display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 9px; color: #7368e4; border-radius: 7px; background: #efedff; font-size: 15px; }.help-card b { font: 700 11px "Manrope",sans-serif; }.help-card p { margin: 5px 0 8px; color: #8b899c; font-size: 10px; }.help-card a { display: flex; align-items: center; gap: 5px; color: #6a60dc; font-size: 10px; font-weight: 700; }.help-card a .icon { width: 12px; height: 12px; }

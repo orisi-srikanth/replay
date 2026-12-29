@@ -4,6 +4,8 @@ export interface User {
   email: string;
 }
 
+export type MaskingMode = "strict" | "inputs" | "off";
+
 export interface Project {
   id: string;
   name: string;
@@ -14,6 +16,14 @@ export interface Project {
   projectKey?: string;
   keyPrefix?: string;
   isActive?: boolean;
+  enabled?: boolean;
+  sampleRate?: number;
+  requireConsent?: boolean;
+  maskingMode?: MaskingMode;
+  maskSelectors?: string[];
+  blockSelectors?: string[];
+  phi?: boolean;
+  retentionDays?: number;
   keyRotatedAt?: string | null;
 }
 
@@ -22,6 +32,14 @@ export interface ProjectInput {
   url: string;
   allowedOrigins?: string[];
   industry: string;
+  enabled?: boolean;
+  sampleRate?: number;
+  requireConsent?: boolean;
+  maskingMode?: MaskingMode;
+  maskSelectors?: string[];
+  blockSelectors?: string[];
+  phi?: boolean;
+  retentionDays?: number;
 }
 
 export interface ProjectKeyStatus {

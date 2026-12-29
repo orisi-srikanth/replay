@@ -29,9 +29,13 @@ def get_sdk_config_response(
     response.headers["Cache-Control"] = f"public, max-age={CONFIG_CACHE_MAX_AGE_SECONDS}"
     return SdkConfigResponse(
         enabled=bool(project.is_active and project.enabled),
-        sampleRate=max(0.0, min(1.0, (project.sample_rate or 100) / 100.0)),
+        sampleRate=max(0.0, min(1.0, (project.sample_rate if project.sample_rate is not None else 100) / 100.0)),
+        requireConsent=bool(project.require_consent),
+        maskingMode=project.masking_mode or "strict",
         maskAllInputs=project.masking_mode != "off",
+        maskSelectors=list(project.mask_selectors or []),
         blockedSelectors=list(project.block_selectors or []),
+        phi=bool(project.phi),
     )
 
 

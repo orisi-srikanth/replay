@@ -1,8 +1,10 @@
+import logoDarkText from "../assets/brightcone-logo.png";
+import logoLightText from "../assets/brightcone-logo-light.png";
 import { currentTheme } from "../theme";
 import { icon } from "./icons";
 
 export function brand(light = false): string {
-  return `<a class="brand${light ? " brand-light" : ""}" href="#/" aria-label="Brightcone.ai Replay home"><span class="brand-mark"><span></span><span></span><span></span></span><span><span class="brand-name">brightcone<span class="brand-dot">.</span>ai</span><span class="brand-divider">  <span class="brand-divider-line">|</span>  </span><span class="brand-product">Replay</span></span></a>`;
+  return `<a class="brand${light ? " brand-light" : ""}" href="#/" aria-label="Brightcone.ai Replay home"><img class="brand-logo brand-logo-dark" src="${logoDarkText}" alt="brightcone.ai — Clarity. Focus. Impact" /><img class="brand-logo brand-logo-light" src="${logoLightText}" alt="" aria-hidden="true" /><span class="brand-divider">  <span class="brand-divider-line">|</span>  </span><span class="brand-product">Replay</span></a>`;
 }
 
 export function themeToggle(): string {

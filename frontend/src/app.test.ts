@@ -30,9 +30,10 @@ describe("Brightcone frontend flow", () => {
   });
 
   it("navigates through signup, signin, project creation, and project overview", async () => {
-    expect(document.querySelector(".site-nav .brand")?.textContent).toBe(
-      "brightcone.ai  |  Replay",
+    expect(document.querySelector(".site-nav .brand img")?.getAttribute("alt")).toBe(
+      "brightcone.ai — Clarity. Focus. Impact",
     );
+    expect(document.querySelector(".site-nav .brand")?.textContent?.trim()).toBe("|  Replay");
     expect(document.querySelector(".hero h1")?.textContent).toContain(
       "Understand every interaction.",
     );

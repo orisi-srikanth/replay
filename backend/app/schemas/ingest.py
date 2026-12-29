@@ -108,8 +108,12 @@ class SdkConfigResponse(BaseModel):
     sampleRate: float = Field(default=1.0, ge=0.0, le=1.0)
     allowUpgrade: bool = True
     respectDnt: bool = True
+    requireConsent: bool = False
+    maskingMode: str = "strict"
     maskAllInputs: bool = True
+    maskSelectors: list[str] = Field(default_factory=list)
     blockedSelectors: list[str] = Field(default_factory=list)
+    phi: bool = True
     networkMonitoring: bool = False
     webVitals: bool = False
 
