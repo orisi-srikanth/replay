@@ -27,7 +27,7 @@ function buildLoaderBody(
     "var s = d.createElement('script');",
     "s.async = true;",
     `s.src = '${escapeJsSingleQuoted(sdkUrl)}';`,
-    "s.setAttribute('data-project', k);",
+    "s.setAttribute('data-project-key', k);",
     `s.setAttribute('data-api-base-url', '${escapeJsSingleQuoted(apiBaseUrl)}');`,
     "d.head.appendChild(s);",
     `})(window, document, '${escapeJsSingleQuoted(projectKey)}');`,

@@ -38,7 +38,7 @@ def render_replay_script(
         "var s = d.createElement('script');\n"
         "s.async = true;\n"
         f"s.src = '{_escape_js_single_quoted(sdk_url)}';\n"
-        "s.setAttribute('data-project', k);\n"
+        "s.setAttribute('data-project-key', k);\n"
         f"s.setAttribute('data-api-base-url', '{_escape_js_single_quoted(api_base_url)}');\n"
         f"{consent_line}"
         "d.head.appendChild(s);\n"

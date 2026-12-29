@@ -18,7 +18,7 @@ def test_render_replay_script_escapes_attributes_and_defers_consent() -> None:
         api_base_url="http://127.0.0.1:8000/api/v1",
     )
 
-    assert "s.setAttribute('data-project', k);" in tag
+    assert "s.setAttribute('data-project-key', k);" in tag
     assert "s.setAttribute('data-api-base-url', 'http://127.0.0.1:8000/api/v1');" in tag
     assert "s.setAttribute('data-consent', 'false');" in tag
     assert "})(window, document, 'bc_live_A12345678901234567890123');" in tag

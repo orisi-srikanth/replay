@@ -14,7 +14,7 @@ describe("SDK installation snippets", () => {
     expect(snippet).toContain("w.replay = w.replay || function(){ (w.replay.q = w.replay.q || []).push(arguments) };");
     expect(snippet).toContain("s.async = true;");
     expect(snippet).toContain(`s.src = '${options.sdkUrl}';`);
-    expect(snippet).toContain("s.setAttribute('data-project', k);");
+    expect(snippet).toContain("s.setAttribute('data-project-key', k);");
     expect(snippet).toContain(`s.setAttribute('data-api-base-url', '${options.apiBaseUrl}');`);
     expect(snippet).toContain(`})(window, document, '${options.projectKey}');`);
   });
@@ -25,6 +25,6 @@ describe("SDK installation snippets", () => {
     );
     const nextSnippet = createInstallSnippet({ ...options, framework: "nextjs" });
     expect(nextSnippet).toContain('import Script from "next/script";');
-    expect(nextSnippet).toContain("s.setAttribute('data-project', k);");
+    expect(nextSnippet).toContain("s.setAttribute('data-project-key', k);");
   });
 });
