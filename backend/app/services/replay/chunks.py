@@ -1,10 +1,11 @@
+import hashlib
 import json
 from datetime import UTC
 from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -25,6 +26,28 @@ def _dialect_insert(db: Session, model: Any, values: Any) -> Any:
     raise RuntimeError(f"Replay ingestion does not support {dialect}.")
 
 
+def _acquire_chunk_event_locks(
+    db: Session,
+    *,
+    project_id: UUID,
+    session_id: UUID,
+    event_ids: list[UUID],
+) -> None:
+    if db.get_bind().dialect.name != "postgresql":
+        return
+    # Serialize concurrent chunk transactions per event so assembly never misses uncommitted chunks.
+    for event_id in sorted(set(event_ids), key=str):
+        digest = hashlib.sha256(
+            f"{project_id}:{session_id}:{event_id}".encode("utf-8"),
+        ).digest()
+        key_high = int.from_bytes(digest[:4], "big", signed=True)
+        key_low = int.from_bytes(digest[4:8], "big", signed=True)
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(:key_high, :key_low)"),
+            {"key_high": key_high, "key_low": key_low},
+        )
+
+
 def store_events(
     db: Session,
     *,
@@ -32,11 +55,14 @@ def store_events(
 ) -> int:
     if not rows:
         return 0
-    statement = _dialect_insert(db, ReplayEvent, rows).on_conflict_do_nothing(
-        index_elements=["project_id", "session_id", "event_id"],
+    statement = (
+        _dialect_insert(db, ReplayEvent, rows)
+        .on_conflict_do_nothing(
+            index_elements=["project_id", "session_id", "event_id"],
+        )
+        .returning(ReplayEvent.event_id)
     )
-    result = db.execute(statement)
-    return result.rowcount or 0
+    return len(db.scalars(statement).all())
 
 
 def store_and_assemble_chunks(
@@ -48,6 +74,26 @@ def store_and_assemble_chunks(
 ) -> int:
     if not chunks:
         return 0
+    touched_events = {
+        chunk.event_id: (chunk.total_chunks, chunk.event_type, chunk.timestamp.astimezone(UTC))
+        for chunk in chunks
+    }
+    _acquire_chunk_event_locks(
+        db,
+        project_id=project_id,
+        session_id=session_id,
+        event_ids=list(touched_events.keys()),
+    )
+
+    already_assembled = set(
+        db.scalars(
+            select(ReplayEvent.event_id).where(
+                ReplayEvent.project_id == project_id,
+                ReplayEvent.session_id == session_id,
+                ReplayEvent.event_id.in_(list(touched_events.keys())),
+            )
+        ).all()
+    )
     chunk_rows = [
         {
             "project_id": project_id,
@@ -60,20 +106,25 @@ def store_and_assemble_chunks(
             "payload_chunk": chunk.payload_chunk,
         }
         for chunk in chunks
+        if chunk.event_id not in already_assembled
     ]
-    statement = _dialect_insert(db, ReplayEventChunk, chunk_rows).on_conflict_do_nothing(
-        index_elements=["project_id", "session_id", "event_id", "chunk_index"],
-    )
-    result = db.execute(statement)
-    accepted_chunks = result.rowcount or 0
+    if not chunk_rows:
+        return 0
 
-    touched_events = {
-        chunk.event_id: (chunk.total_chunks, chunk.event_type, chunk.timestamp.astimezone(UTC))
-        for chunk in chunks
-    }
+    statement = (
+        _dialect_insert(db, ReplayEventChunk, chunk_rows)
+        .on_conflict_do_nothing(
+            index_elements=["project_id", "session_id", "event_id", "chunk_index"],
+        )
+        .returning(ReplayEventChunk.chunk_index)
+    )
+    accepted_chunks = len(db.scalars(statement).all())
+
     assembled_rows: list[dict[str, Any]] = []
     assembled_event_ids: list[UUID] = []
     for event_id, (total_chunks, event_type, event_timestamp) in touched_events.items():
+        if event_id in already_assembled:
+            continue
         stored = db.scalars(
             select(ReplayEventChunk)
             .where(

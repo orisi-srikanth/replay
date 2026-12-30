@@ -110,8 +110,9 @@ class SdkConfigResponse(BaseModel):
     respectDnt: bool = True
     requireConsent: bool = False
     maskingMode: str = "strict"
+    requireConsent: bool = False
+    maskingMode: Literal["strict", "inputs", "off"] = "strict"
     maskAllInputs: bool = True
-    maskSelectors: list[str] = Field(default_factory=list)
     blockedSelectors: list[str] = Field(default_factory=list)
     phi: bool = True
     networkMonitoring: bool = False

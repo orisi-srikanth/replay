@@ -20,9 +20,12 @@
   border-radius: 8px;
   background: var(--surface-soft);
 }
-.replay-viewport > div,
-.replay-viewport iframe {
-  max-width: 100%;
+.replay-viewport > .replayer-wrapper,
+.replay-viewport .replayer-wrapper iframe {
+  max-width: none;
+}
+.replay-viewport .replayer-wrapper iframe {
+  display: block;
 }
 .replay-placeholder {
   display: flex;
