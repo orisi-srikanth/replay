@@ -12,6 +12,10 @@ import {
   sanitizePlaybackEvents,
   verifyAndHardenReplayIframe,
 } from "../utils/replay-security";
+import {
+  createCursorSynchronizer,
+  extractCursorTimeline,
+} from "../utils/replay-cursor";
 import { icon } from "./icons";
 
 const CLICK_WAVE_TYPES = new Set([2, 4, 7]);
@@ -217,9 +221,12 @@ export function mountReplayPlayer(session: SessionDetail): void {
         wrapper.style.width = `${recordedWidth}px`;
         wrapper.style.height = `${recordedHeight}px`;
         wrapper.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        wrapper.style.setProperty("--replay-stage-scale", String(scale));
       }
     };
     const sanitizedEvents = sanitizePlaybackEvents(events.map(({ rrweb }) => rrweb));
+    const cursorTimeline = extractCursorTimeline(sanitizedEvents, rrwebStart);
+    const syncCursor = createCursorSynchronizer(container, cursorTimeline);
     const player = new Replayer(sanitizedEvents, {
       root: container,
       mouseTail: true,
@@ -262,12 +269,14 @@ export function mountReplayPlayer(session: SessionDetail): void {
       return `<span class="timeline-marker ${markerClass}" style="left:${position}%" title="${escapeHtml(label)} activity"></span>`;
     }).join("");
 
-    const updatePlayback = (): void => {
+    const updatePlayback = (forceCursorSync = false): void => {
+      replayFrame = null;
       const current = Math.max(0, Math.min(duration, player.getCurrentTime()));
       seek.value = String(current);
       progress.style.width = `${duration ? current / duration * 100 : 0}%`;
       timeLabel.textContent = `${formatDuration(current / 1000)} / ${formatDuration(duration / 1000)}`;
       toggle.textContent = player.isPlaying() ? "Pause" : "Play";
+      syncCursor(current, forceCursorSync);
       const activeScroll = [...activityEvents]
         .reverse()
         .find(({ event, offset }) => event.event_type === "scroll" && offset <= current);
@@ -305,27 +314,28 @@ export function mountReplayPlayer(session: SessionDetail): void {
         if (isCurrent) button.setAttribute("aria-current", "time");
         else button.removeAttribute("aria-current");
       });
-      if (player.isPlaying() && replayFrame === null) {
-        replayFrame = requestAnimationFrame(updatePlayback);
+      if (player.isPlaying()) {
+        replayFrame = requestAnimationFrame(() => updatePlayback(false));
       }
-      else replayFrame = null;
     };
 
     toggle.addEventListener("click", () => {
       if (player.isPlaying()) player.pause();
-      else player.play(Number(seek.value));
-      updatePlayback();
+      else player.play(player.getCurrentTime());
+      updatePlayback(false);
     });
     restart.addEventListener("click", () => {
       player.pause(0);
+      syncCursor(0, true);
       player.play(0);
-      updatePlayback();
+      updatePlayback(true);
     });
     seek.addEventListener("input", () => {
+      const targetOffset = Number(seek.value);
       const resume = player.isPlaying();
-      player.pause(Number(seek.value));
-      if (resume) player.play(Number(seek.value));
-      updatePlayback();
+      player.pause(targetOffset);
+      if (resume) player.play(targetOffset);
+      updatePlayback(true);
     });
     speed.addEventListener("change", () => player.setConfig({ speed: Number(speed.value) }));
     activityList.addEventListener("click", (event) => {
@@ -343,7 +353,7 @@ export function mountReplayPlayer(session: SessionDetail): void {
       ) {
         spawnClickWave(container, selected.event.data.x, selected.event.data.y);
       }
-      updatePlayback();
+      updatePlayback(true);
     });
     player.on("mouse-interaction", (payload: unknown) => {
       const interactionType = isObjectRecord(payload) ? payload.type : undefined;
@@ -357,10 +367,10 @@ export function mountReplayPlayer(session: SessionDetail): void {
       fitStage();
     });
     player.on("resize", fitStage);
-    player.on("finish", updatePlayback);
-    player.on("pause", updatePlayback);
-    player.on("play", updatePlayback);
-    updatePlayback();
+    player.on("finish", () => updatePlayback(false));
+    player.on("pause", () => updatePlayback(false));
+    player.on("start", () => updatePlayback(false));
+    updatePlayback(true);
   } catch {
     container.innerHTML = `<div class="replay-placeholder">${icon("replay")}<p>Unable to initialize the recorded replay.</p></div>`;
     setMessage(message, "The saved replay events could not be played.", "error");
