@@ -36,16 +36,16 @@ it stable: it encrypts recoverable project SDK keys at rest. Existing projects
 created before migration `0004_encrypt_project_keys` cannot recover their
 original key; rotate those keys once after migration.
 
-Start the PostgreSQL service, apply migrations, then launch FastAPI:
+Start PostgreSQL and the API together with Docker Compose:
 
 ```powershell
-docker compose up -d postgres
+docker compose up --build -d
 docker compose ps
-alembic upgrade head
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The container is named `brightcone-postgres` and persists data in the
+The API container waits for PostgreSQL to become healthy, applies Alembic
+migrations, and then serves on `http://127.0.0.1:8000`. The container is named
+`brightcone-postgres` and persists data in the
 `brightcone_postgres_data` volume. The prior
 `brightcone_replay_backend_postgres_data` volume, if present, is left untouched.
 Do not use `docker compose down -v` if you need to preserve database data.
