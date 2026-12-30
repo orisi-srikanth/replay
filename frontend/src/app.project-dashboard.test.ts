@@ -309,6 +309,16 @@ describe("project dashboard routes", () => {
               data: { name: "Error", message: "private details" },
             },
             {
+              timestamp: "2026-12-15T10:00:36Z",
+              event_type: "dead_click",
+              data: { x: 30, y: 40 },
+            },
+            {
+              timestamp: "2026-12-15T10:00:37Z",
+              event_type: "rage_click",
+              data: { x: 30, y: 40, count: 4 },
+            },
+            {
               timestamp: "2026-12-15T10:00:40Z",
               event_type: "custom_event",
               data: { secret: "not rendered" },
@@ -345,6 +355,34 @@ describe("project dashboard routes", () => {
     expect(document.querySelector(".project-side-nav .active")?.textContent).toContain("Recordings");
     expect(document.querySelector(".replay-session-summary")?.textContent).toContain("usr_owner42");
     expect(document.querySelector(".replay-message")?.textContent).toBe("");
+    const frustrationFilter = document.querySelector<HTMLSelectElement>("[data-frustration-filter]")!;
+    const visibleFrustrationTypes = (): string[] =>
+      [...document.querySelectorAll<HTMLLIElement>("[data-frustration-event]")]
+        .filter((row) => !row.hidden)
+        .map((row) => row.dataset.eventType ?? "")
+        .sort();
+    expect(frustrationFilter.value).toBe("all");
+    expect(visibleFrustrationTypes()).toEqual([
+      "dead_click",
+      "javascript_error",
+      "rage_click",
+    ]);
+    const deadClickTimestamp = document.querySelector<HTMLLIElement>('[data-event-type="dead_click"] span')?.textContent;
+    frustrationFilter.value = "dead_click";
+    frustrationFilter.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(visibleFrustrationTypes()).toEqual(["dead_click"]);
+    expect(document.querySelector<HTMLLIElement>('[data-event-type="dead_click"] span')?.textContent)
+      .toBe(deadClickTimestamp);
+    frustrationFilter.value = "rage_click";
+    frustrationFilter.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(visibleFrustrationTypes()).toEqual(["rage_click"]);
+    frustrationFilter.value = "all";
+    frustrationFilter.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(visibleFrustrationTypes()).toEqual([
+      "dead_click",
+      "javascript_error",
+      "rage_click",
+    ]);
     expect(replayMock.events.map((event) => event.type)).toEqual([4, 2, 3]);
     const replayWrapper = document.querySelector<HTMLElement>(".replayer-wrapper");
     expect(replayWrapper?.style.transform).toBe("translate(-50%, -50%) scale(2)");

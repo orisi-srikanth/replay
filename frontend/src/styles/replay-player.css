@@ -256,9 +256,23 @@
 .frustration-panel {
   margin-top: 15px;
 }
-.frustration-panel h2 {
+.frustration-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.frustration-panel-heading h2 {
   margin: 0;
   font: 700 13px "Manrope", sans-serif;
+}
+.frustration-filter {
+  width: auto;
+  min-width: 128px;
+  height: 32px;
+  margin-left: auto;
+  padding: 4px 28px 4px 9px;
+  font-size: 11px;
 }
 .frustration-panel ul {
   display: grid;
@@ -275,6 +289,9 @@
   border-top: 1px solid var(--border-soft);
   color: var(--text-secondary);
   font-size: 11px;
+}
+.frustration-panel li[hidden] {
+  display: none;
 }
 :root[data-theme="dark"] .frustration-panel,
 :root[data-theme="dark"] .replay-player-column,

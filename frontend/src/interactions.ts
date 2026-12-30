@@ -281,6 +281,26 @@ export function attachInteractions(onRender: () => Promise<void>): void {
     const target = root?.querySelector<HTMLElement>("[data-install-snippet]");
     if (snippet && target) target.textContent = snippet;
   });
+  root?.querySelector<HTMLSelectElement>("[data-frustration-filter]")?.addEventListener("change", (event) => {
+    const filter = event.currentTarget as HTMLSelectElement;
+    const eventsList = filter.closest(".frustration-panel")?.querySelector("ul");
+    if (!eventsList) return;
+    const eventRows = Array.from(
+      eventsList.querySelectorAll<HTMLLIElement>("[data-frustration-event]"),
+    );
+    let visibleCount = 0;
+    eventRows.forEach((row) => {
+      row.hidden = filter.value !== "all" && row.dataset.eventType !== filter.value;
+      if (!row.hidden) visibleCount += 1;
+    });
+    const emptyState = eventsList.querySelector<HTMLLIElement>("[data-frustration-empty]");
+    if (!emptyState) return;
+    const isAllEvents = filter.value === "all";
+    emptyState.hidden = isAllEvents ? eventRows.length > 0 : visibleCount > 0;
+    emptyState.textContent = isAllEvents
+      ? "No frustration events recorded for this session."
+      : `No ${filter.value === "dead_click" ? "dead-click" : "rage-click"} events recorded for this session.`;
+  });
   root?.querySelector<HTMLButtonElement>("[data-copy-install]")?.addEventListener("click", async (event) => {
     const button = event.currentTarget as HTMLButtonElement;
     const snippet = root?.querySelector<HTMLElement>("[data-install-snippet]")?.textContent;
