@@ -35,13 +35,10 @@ def get_sdk_config_response(
     )
     return SdkConfigResponse(
         enabled=bool(project.is_active and project.enabled),
-        sampleRate=max(0.0, min(1.0, sample_rate / 100.0)),
-        requireConsent=bool(project.require_consent),
-        maskingMode=masking_mode,
-        maskAllInputs=masking_mode != "off",
-        maskSelectors=list(project.mask_selectors or []),
-        phi=bool(project.phi),
+        sampleRate=max(0.0, min(1.0, (project.sample_rate or 100) / 100.0)),
+        maskAllInputs=project.masking_mode != "off",
         blockedSelectors=list(project.block_selectors or []),
+        phi=bool(project.phi),
     )
 
 

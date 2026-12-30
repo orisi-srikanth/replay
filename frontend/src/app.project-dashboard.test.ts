@@ -117,9 +117,18 @@ describe("project dashboard routes", () => {
       website_name: "Second site",
       website_url: "https://second.example",
       project_key_prefix: "bc_live_B",
+      enabled: true,
+      sample_rate: 100,
+      require_consent: false,
+      masking_mode: "strict" as const,
+      mask_selectors: [] as string[],
+      block_selectors: [] as string[],
+      phi: true,
+      retention_days: 30,
     };
     const sessionId = "session-two";
     const requests: string[] = [];
+    let updatedRulesPayload: Record<string, unknown> | null = null;
     let deletedSession = false;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const requestUrl = new URL(String(input));
@@ -144,6 +153,11 @@ describe("project dashboard routes", () => {
       }
       if (requestUrl.pathname === "/api/v1/projects") {
         return response([firstProject, secondProject]);
+      }
+      if (requestUrl.pathname === "/api/v1/projects/project-two" && init?.method === "PATCH") {
+        updatedRulesPayload = JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>;
+        Object.assign(secondProject, updatedRulesPayload);
+        return response(secondProject);
       }
       if (requestUrl.pathname === "/api/v1/projects/project-two") {
         return response(secondProject);
@@ -378,6 +392,29 @@ describe("project dashboard routes", () => {
       .toContain("s.setAttribute('data-api-base-url', 'https://session-replay-54ob.onrender.com/api/v1');");
     expect(localStorage.getItem("brightcone.project.key")).toBeNull();
     expect(sessionStorage.getItem("brightcone.project.key")).toBeNull();
+
+    const rulesForm = document.querySelector<HTMLFormElement>("[data-project-rules-form]");
+    expect(rulesForm).not.toBeNull();
+    (rulesForm!.elements.namedItem("requireConsent") as HTMLInputElement).checked = true;
+    (rulesForm!.elements.namedItem("enabled") as HTMLInputElement).checked = false;
+    (rulesForm!.elements.namedItem("phi") as HTMLInputElement).checked = false;
+    (rulesForm!.elements.namedItem("sampleRate") as HTMLInputElement).value = "25";
+    (rulesForm!.elements.namedItem("retentionDays") as HTMLInputElement).value = "60";
+    (rulesForm!.elements.namedItem("maskingMode") as HTMLSelectElement).value = "inputs";
+    (rulesForm!.elements.namedItem("maskSelectors") as HTMLTextAreaElement).value = ".ssn\n[data-private]";
+    (rulesForm!.elements.namedItem("blockSelectors") as HTMLTextAreaElement).value = ".payment-form";
+    rulesForm!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await waitFor(() => updatedRulesPayload !== null);
+    expect(updatedRulesPayload).toEqual({
+      enabled: false,
+      require_consent: true,
+      phi: false,
+      sample_rate: 25,
+      retention_days: 60,
+      masking_mode: "inputs",
+      mask_selectors: [".ssn", "[data-private]"],
+      block_selectors: [".payment-form"],
+    });
   });
 
   afterAll(() => {

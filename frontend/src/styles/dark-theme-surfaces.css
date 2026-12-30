@@ -79,6 +79,14 @@
   color: #aaa2ff;
 }
 
+:root[data-theme="dark"] .brand .brand-logo-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .brand .brand-logo-light {
+  display: block;
+}
+
 :root[data-theme="dark"] .brand-dot {
   color: #aaa2ff;
 }

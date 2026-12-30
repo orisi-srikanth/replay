@@ -21,7 +21,9 @@
 .visual-glow { position: absolute; width: 82%; height: 72%; background: radial-gradient(ellipse, #bdb8fa55 0%, #e8e6ff35 44%, transparent 72%); filter: blur(25px); }
 .dashboard-preview { position: relative; z-index: 1; width: min(440px, 92%); min-height: 367px; padding: 21px 23px 16px; border: 1px solid #fff; border-radius: 17px; background: linear-gradient(145deg, #ffffffed, #fbfaffde); box-shadow: 0 30px 75px #4e48a51c, 0 7px 20px #24203c12, inset 0 1px 0 #fff; backdrop-filter: blur(20px); transform: perspective(1000px) rotateY(-5deg) rotateX(2deg); }
 .preview-top, .preview-heading, .chart-title, .preview-bottom { display: flex; align-items: center; justify-content: space-between; }
-.preview-brand .brand { gap: 6px; font-size: 12px; letter-spacing: -.45px; }
+.preview-brand .brand { gap: 3px; font-size: 12px; letter-spacing: -.35px; }
+.preview-brand .brand-logo { height: 28px; }
+.preview-brand .brand-divider { padding-inline: 0; }
 .preview-brand .brand-mark { width: 23px; height: 23px; }
 .live-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; color: #5a5970; background: #f4f3fc; border-radius: 20px; font-size: 9px; font-weight: 600; }
 .live-pill i { width: 6px; height: 6px; border-radius: 50%; background: #53c895; }

@@ -186,6 +186,52 @@ export function attachInteractions(onRender: () => Promise<void>): void {
       );
     }
   });
+  root?.querySelector<HTMLFormElement>("[data-project-rules-form]")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const message = form.querySelector<HTMLElement>(".rules-message");
+    const enabled = (form.elements.namedItem("enabled") as HTMLInputElement).checked;
+    const requireConsent = (form.elements.namedItem("requireConsent") as HTMLInputElement).checked;
+    const phi = (form.elements.namedItem("phi") as HTMLInputElement).checked;
+    const sampleRate = Number((form.elements.namedItem("sampleRate") as HTMLInputElement).value);
+    const retentionDays = Number((form.elements.namedItem("retentionDays") as HTMLInputElement).value);
+    const maskingMode = (form.elements.namedItem("maskingMode") as HTMLSelectElement).value as "strict" | "inputs" | "off";
+    const parseLines = (name: string): string[] => {
+      const field = form.elements.namedItem(name) as HTMLTextAreaElement | null;
+      return field
+        ? field.value.split(/[\n,]/).map((item) => item.trim()).filter(Boolean)
+        : [];
+    };
+    if (!Number.isInteger(sampleRate) || sampleRate < 0 || sampleRate > 100) {
+      setMessage(message, "Sample rate must be a whole number between 0 and 100.", "error");
+      return;
+    }
+    if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 365) {
+      setMessage(message, "Retention days must be a whole number between 1 and 365.", "error");
+      return;
+    }
+    const projectId = decodeURIComponent(route().split("?")[0].split("/")[2] ?? "");
+    try {
+      await projectService.update(projectId, {
+        enabled,
+        requireConsent,
+        phi,
+        sampleRate,
+        retentionDays,
+        maskingMode,
+        maskSelectors: parseLines("maskSelectors"),
+        blockSelectors: parseLines("blockSelectors"),
+      });
+      setPendingNotification("Recording rules saved.");
+      await onRender();
+    } catch (error) {
+      setMessage(
+        message,
+        error instanceof Error ? error.message : "Unable to save recording rules.",
+        "error",
+      );
+    }
+  });
   root?.querySelectorAll<HTMLAnchorElement>("[data-static-link]").forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();

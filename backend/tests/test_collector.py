@@ -12,7 +12,7 @@ from app.core.database import SessionLocal
 from app.core.limiter import client_ip_key
 from app.main import app
 from app.models.replay_event import ReplayEvent
-from tests.test_ingest import create_project
+from tests.test_ingest import PASSWORD, create_project
 
 
 def test_openapi_schema_has_no_inline_defs_for_redoc(client: TestClient) -> None:
@@ -47,7 +47,7 @@ def test_collector_health_readiness_and_shutdown_probes(client: TestClient) -> N
 
 
 def test_v1_config_ingest_beacon_and_sdk_error_endpoints(client: TestClient) -> None:
-    _, project_key = create_project(client)
+    created_project_id, project_key = create_project(client)
 
     for prefix in ("/v1/config", "/api/v1/config"):
         cfg_resp = client.get(f"{prefix}/{project_key}")
@@ -61,6 +61,42 @@ def test_v1_config_ingest_beacon_and_sdk_error_endpoints(client: TestClient) -> 
 
     missing_cfg = client.get("/v1/config/bc_live_Z00000000000000000000000")
     assert missing_cfg.status_code == 404
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "replay-owner@example.com", "password": PASSWORD},
+    )
+    auth_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    patch_resp = client.patch(
+        f"/api/v1/projects/{created_project_id}",
+        headers=auth_headers,
+        json={
+            "require_consent": True,
+            "sample_rate": 25,
+            "masking_mode": "inputs",
+            "mask_selectors": [" .ssn ", ".ssn", "[data-private]"],
+            "block_selectors": [".payment-form"],
+            "phi": False,
+            "retention_days": 60,
+        },
+    )
+    assert patch_resp.status_code == 200
+    patched = patch_resp.json()
+    assert patched["require_consent"] is True
+    assert patched["sample_rate"] == 25
+    assert patched["masking_mode"] == "inputs"
+    assert patched["mask_selectors"] == [".ssn", "[data-private]"]
+    assert patched["block_selectors"] == [".payment-form"]
+    assert patched["phi"] is False
+    assert patched["retention_days"] == 60
+
+    updated_cfg = client.get(f"/v1/config/{project_key}").json()
+    assert updated_cfg["requireConsent"] is True
+    assert updated_cfg["sampleRate"] == 0.25
+    assert updated_cfg["maskingMode"] == "inputs"
+    assert updated_cfg["maskSelectors"] == [".ssn", "[data-private]"]
+    assert updated_cfg["blockedSelectors"] == [".payment-form"]
+    assert updated_cfg["phi"] is False
 
     payload = {
         "project_key": project_key,

@@ -40,6 +40,14 @@ export interface ApiProject {
   industry: string;
   created_at: string;
   is_active: boolean;
+  enabled?: boolean;
+  sample_rate?: number;
+  require_consent?: boolean;
+  masking_mode?: "strict" | "inputs" | "off";
+  mask_selectors?: string[];
+  block_selectors?: string[];
+  phi?: boolean;
+  retention_days?: number;
   project_key_prefix: string;
   key_rotated_at: string | null;
   project_key?: string;

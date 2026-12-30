@@ -63,6 +63,14 @@ export class ApiProjectAdapter implements ProjectAdapter {
     if (input.url !== undefined) body.website_url = input.url.trim();
     if (input.industry !== undefined) body.industry = input.industry;
     if (input.allowedOrigins !== undefined) body.allowed_origins = input.allowedOrigins;
+    if (input.enabled !== undefined) body.enabled = input.enabled;
+    if (input.sampleRate !== undefined) body.sample_rate = input.sampleRate;
+    if (input.requireConsent !== undefined) body.require_consent = input.requireConsent;
+    if (input.maskingMode !== undefined) body.masking_mode = input.maskingMode;
+    if (input.maskSelectors !== undefined) body.mask_selectors = input.maskSelectors;
+    if (input.blockSelectors !== undefined) body.block_selectors = input.blockSelectors;
+    if (input.phi !== undefined) body.phi = input.phi;
+    if (input.retentionDays !== undefined) body.retention_days = input.retentionDays;
     const project = await this.authorizedRequest<ApiProject>(
       `/projects/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify(body) },
@@ -185,6 +193,14 @@ export class ApiProjectAdapter implements ProjectAdapter {
       projectKey,
       keyPrefix,
       isActive: project.is_active,
+      enabled: project.enabled,
+      sampleRate: project.sample_rate,
+      requireConsent: project.require_consent,
+      maskingMode: project.masking_mode,
+      maskSelectors: project.mask_selectors,
+      blockSelectors: project.block_selectors,
+      phi: project.phi,
+      retentionDays: project.retention_days,
       keyRotatedAt: project.key_rotated_at,
     };
   }
