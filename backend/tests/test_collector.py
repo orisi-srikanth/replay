@@ -55,6 +55,9 @@ def test_v1_config_ingest_beacon_and_sdk_error_endpoints(client: TestClient) -> 
         assert cfg_resp.headers["cache-control"] == "public, max-age=300"
         assert cfg_resp.headers["access-control-allow-origin"] == "*"
         assert cfg_resp.json()["enabled"] is True
+        assert cfg_resp.json()["maskingMode"] == "strict"
+        assert cfg_resp.json()["requireConsent"] is False
+        assert cfg_resp.json()["phi"] is True
 
     missing_cfg = client.get("/v1/config/bc_live_Z00000000000000000000000")
     assert missing_cfg.status_code == 404

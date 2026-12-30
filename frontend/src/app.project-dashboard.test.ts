@@ -1,8 +1,13 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 const replayMock = vi.hoisted(() => ({
+  events: [] as Array<{ type?: number }>,
   currentTime: 0,
   playing: false,
+  stageWidth: 1000,
+  stageHeight: 600,
+  recordedWidth: 500,
+  recordedHeight: 300,
   pause: vi.fn(),
   play: vi.fn(),
   setConfig: vi.fn(),
@@ -11,7 +16,8 @@ const replayMock = vi.hoisted(() => ({
 }));
 
 vi.mock("rrweb", () => ({
-  Replayer: vi.fn(function (_events: unknown[], options?: { root?: HTMLElement }) {
+  Replayer: vi.fn(function (events: Array<{ type?: number }>, options?: { root?: HTMLElement }) {
+    replayMock.events = events;
     if (options?.root) {
       const wrapper = document.createElement("div");
       wrapper.className = "replayer-wrapper";
@@ -21,8 +27,14 @@ vi.mock("rrweb", () => ({
       mouse.style.top = "64px";
       const iframe = document.createElement("iframe");
       iframe.setAttribute("sandbox", "allow-same-origin");
+      iframe.setAttribute("width", String(replayMock.recordedWidth));
+      iframe.setAttribute("height", String(replayMock.recordedHeight));
       wrapper.appendChild(mouse);
       wrapper.appendChild(iframe);
+      Object.defineProperties(options.root, {
+        clientWidth: { configurable: true, get: () => replayMock.stageWidth },
+        clientHeight: { configurable: true, get: () => replayMock.stageHeight },
+      });
       options.root.appendChild(wrapper);
     }
     replayMock.currentTime = 0;
@@ -80,6 +92,10 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 
 describe("project dashboard routes", () => {
   it("loads scoped analytics, recordings, replay details, and persistent SDK settings", async () => {
+    replayMock.stageWidth = 1000;
+    replayMock.stageHeight = 600;
+    replayMock.recordedWidth = 500;
+    replayMock.recordedHeight = 300;
     vi.stubEnv("VITE_API_MODE", "api");
     vi.stubEnv("VITE_REPLAY_API_BASE_URL", "https://session-replay-54ob.onrender.com/api/v1");
     vi.stubEnv("VITE_SDK_BUNDLE_URL", "https://cdn.example.test/replay.js");
@@ -223,11 +239,29 @@ describe("project dashboard routes", () => {
           events: [
             {
               timestamp: "2026-12-15T10:00:00Z",
+              event_type: "rrweb:incremental",
+              data: {
+                type: 3,
+                timestamp: Date.parse("2026-12-15T10:00:00Z"),
+                data: { source: 2 },
+              },
+            },
+            {
+              timestamp: "2026-12-15T10:00:00Z",
               event_type: "rrweb:full-snapshot",
               data: {
                 type: 2,
                 timestamp: Date.parse("2026-12-15T10:00:00Z"),
                 data: { node: { type: 0, childNodes: [] } },
+              },
+            },
+            {
+              timestamp: "2026-12-15T10:00:00Z",
+              event_type: "rrweb:4",
+              data: {
+                type: 4,
+                timestamp: Date.parse("2026-12-15T10:00:00Z"),
+                data: { href: "https://second.example/", width: 1280, height: 720 },
               },
             },
             {
@@ -297,6 +331,12 @@ describe("project dashboard routes", () => {
     expect(document.querySelector(".project-side-nav .active")?.textContent).toContain("Recordings");
     expect(document.querySelector(".replay-session-summary")?.textContent).toContain("usr_owner42");
     expect(document.querySelector(".replay-message")?.textContent).toBe("");
+    expect(replayMock.events.map((event) => event.type)).toEqual([4, 2, 3]);
+    const replayWrapper = document.querySelector<HTMLElement>(".replayer-wrapper");
+    expect(replayWrapper?.style.transform).toBe("translate(-50%, -50%) scale(2)");
+    replayMock.stageHeight = 150;
+    window.dispatchEvent(new Event("resize"));
+    expect(replayWrapper?.style.transform).toBe("translate(-50%, -50%) scale(0.5)");
     expect(document.querySelectorAll(".replay-activity-item")).toHaveLength(6);
     expect(document.querySelectorAll(".timeline-marker")).toHaveLength(2);
     expect(document.querySelector(".replay-activity-timeline")?.textContent)

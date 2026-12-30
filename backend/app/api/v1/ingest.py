@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.limiter import limiter
 from app.core.origins import origin_parts
@@ -24,6 +25,28 @@ router = APIRouter()
 MAX_INGEST_BODY_BYTES = 1_000_000
 MAX_DECOMPRESSED_BODY_BYTES = 5_000_000
 MAX_SDK_ERROR_BODY_BYTES = 64_000
+LOOPBACK_ORIGIN_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _origin_matches_entry(
+    allowed_entry: str,
+    incoming: tuple[str, str, int],
+    *,
+    allow_loopback_alias: bool,
+) -> bool:
+    candidate = origin_parts(allowed_entry)
+    if candidate is None:
+        return False
+    if candidate == incoming:
+        return True
+    if not allow_loopback_alias:
+        return False
+    return (
+        candidate[0] == incoming[0]
+        and candidate[2] == incoming[2]
+        and candidate[1] in LOOPBACK_ORIGIN_HOSTS
+        and incoming[1] in LOOPBACK_ORIGIN_HOSTS
+    )
 
 
 def _origin_matches_project(origin: str | None, project: Project) -> bool:
@@ -32,8 +55,16 @@ def _origin_matches_project(origin: str | None, project: Project) -> bool:
     incoming = origin_parts(origin)
     if incoming is None:
         return False
+    allow_loopback_alias = get_settings().app_env != "production"
     allowed = project.allowed_origins or [project.website_url]
-    return any(origin_parts(entry) == incoming for entry in allowed)
+    return any(
+        _origin_matches_entry(
+            entry,
+            incoming,
+            allow_loopback_alias=allow_loopback_alias,
+        )
+        for entry in allowed
+    )
 
 
 async def _read_limited_body(

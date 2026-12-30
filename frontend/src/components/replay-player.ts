@@ -15,8 +15,19 @@ import {
 import { icon } from "./icons";
 
 const CLICK_WAVE_TYPES = new Set([2, 4, 7]);
+const RRWEB_TYPE_ORDER: Record<number, number> = {
+  4: 0,
+  2: 1,
+  0: 2,
+  1: 3,
+  3: 4,
+  5: 5,
+  6: 6,
+};
 let activeReplayer: Replayer | null = null;
 let replayFrame: number | null = null;
+let activeStageObserver: ResizeObserver | null = null;
+let activeStageResizeHandler: (() => void) | null = null;
 
 function spawnClickWave(container: HTMLElement, x?: number, y?: number): void {
   const wrapper = container.querySelector<HTMLElement>(".replayer-wrapper") ?? container;
@@ -37,6 +48,12 @@ function spawnClickWave(container: HTMLElement, x?: number, y?: number): void {
 export function stopReplayPlayer(): void {
   if (replayFrame !== null) cancelAnimationFrame(replayFrame);
   replayFrame = null;
+  activeStageObserver?.disconnect();
+  activeStageObserver = null;
+  if (activeStageResizeHandler) {
+    window.removeEventListener("resize", activeStageResizeHandler);
+    activeStageResizeHandler = null;
+  }
   activeReplayer?.destroy();
   activeReplayer = null;
 }
@@ -148,8 +165,15 @@ export function mountReplayPlayer(session: SessionDetail): void {
   ) return;
 
   const events = session.events
-    .map((event) => ({ event, rrweb: replayEvent(event) }))
-    .filter((entry): entry is { event: RecordedEvent; rrweb: eventWithTime } => entry.rrweb !== null);
+    .map((event, index) => ({ event, index, rrweb: replayEvent(event) }))
+    .filter((entry): entry is { event: RecordedEvent; index: number; rrweb: eventWithTime } => entry.rrweb !== null)
+    .sort((a, b) => {
+      if (a.rrweb.timestamp !== b.rrweb.timestamp) {
+        return a.rrweb.timestamp - b.rrweb.timestamp;
+      }
+      const orderDiff = (RRWEB_TYPE_ORDER[a.rrweb.type] ?? 99) - (RRWEB_TYPE_ORDER[b.rrweb.type] ?? 99);
+      return orderDiff !== 0 ? orderDiff : a.index - b.index;
+    });
   const rrwebStart = events[0]?.rrweb.timestamp ?? new Date(session.started_at).getTime();
   const activityEvents = replayActivities(session.events, rrwebStart);
   const renderActivityList = (playerAvailable: boolean): void => {
@@ -177,10 +201,22 @@ export function mountReplayPlayer(session: SessionDetail): void {
       const iframe = wrapper?.querySelector<HTMLIFrameElement>("iframe");
       if (!wrapper || !iframe) return;
       const recordedWidth = Number(iframe.getAttribute("width")) || iframe.clientWidth;
+      const recordedHeight = Number(iframe.getAttribute("height")) || iframe.clientHeight;
       const availableWidth = container.clientWidth;
-      if (recordedWidth > 0 && availableWidth > 0) {
-        const scale = Math.min(1, availableWidth / recordedWidth);
-        wrapper.style.transform = scale < 1 ? `scale(${scale})` : "";
+      const availableHeight = container.clientHeight;
+      if (
+        recordedWidth > 0 &&
+        recordedHeight > 0 &&
+        availableWidth > 0 &&
+        availableHeight > 0
+      ) {
+        const scale = Math.min(
+          availableWidth / recordedWidth,
+          availableHeight / recordedHeight,
+        );
+        wrapper.style.width = `${recordedWidth}px`;
+        wrapper.style.height = `${recordedHeight}px`;
+        wrapper.style.transform = `translate(-50%, -50%) scale(${scale})`;
       }
     };
     const sanitizedEvents = sanitizePlaybackEvents(events.map(({ rrweb }) => rrweb));
@@ -199,6 +235,13 @@ export function mountReplayPlayer(session: SessionDetail): void {
     applyIframeDocumentHardening(container);
     activeReplayer = player;
     fitStage();
+    if (typeof ResizeObserver !== "undefined") {
+      activeStageObserver = new ResizeObserver(fitStage);
+      activeStageObserver.observe(container);
+    } else {
+      activeStageResizeHandler = fitStage;
+      window.addEventListener("resize", fitStage);
+    }
     renderActivityList(true);
     const duration = Math.max(
       player.getMetaData().totalTime,

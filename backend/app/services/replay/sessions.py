@@ -184,7 +184,7 @@ def session_summaries(
                 if isinstance(value, (int, float)):
                     scroll_depth = max(scroll_depth, min(100, max(0, int(value))))
             elif event.event_type == "engagement":
-                active_ms = data.get("active_ms")
+                active_ms = data.get("active_ms", data.get("session_active_ms"))
                 if isinstance(active_ms, (int, float)) and active_ms > 0:
                     active_ms_total = max(active_ms_total, float(active_ms))
             if event.event_type in FRUSTRATION_EVENT_TYPES:

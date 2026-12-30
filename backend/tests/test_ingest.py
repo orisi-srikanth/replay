@@ -360,4 +360,81 @@ def test_chunked_large_snapshot_and_gzip_ingestion(client: TestClient) -> None:
     )
     assert preflight.status_code == 204
     assert "content-encoding" in preflight.headers["access-control-allow-headers"].lower()
+
+    late_dup = client.post(
+        "/api/v1/ingest/events",
+        json={
+            "project_key": project_key,
+            "session_id": session_id,
+            "event_chunks": [
+                {
+                    "event_id": event_id,
+                    "timestamp": "2026-12-15T12:00:00Z",
+                    "event_type": "rrweb:2",
+                    "chunk_index": 0,
+                    "total_chunks": 2,
+                    "payload_chunk": serialized[:midpoint],
+                }
+            ],
+        },
+        headers=headers,
+    )
+    assert late_dup.status_code == 202
+    assert late_dup.json() == {"accepted": 0, "received": 1}
+    with SessionLocal() as db:
+        assert db.scalars(select(ReplayEventChunk)).all() == []
     assert project_id
+
+
+def test_loopback_origin_aliases_allowed_in_non_production_only(
+    client: TestClient,
+    monkeypatch,
+) -> None:
+    signup = client.post(
+        "/api/v1/auth/signup",
+        json={
+            "full_name": "Loopback Owner",
+            "email": "loopback-owner@example.com",
+            "password": PASSWORD,
+        },
+    )
+    assert signup.status_code == 201
+    token = client.post(
+        "/api/v1/auth/login",
+        json={"email": "loopback-owner@example.com", "password": PASSWORD},
+    ).json()["access_token"]
+    created = client.post(
+        "/api/v1/projects",
+        json={
+            "website_name": "Local Vite App",
+            "website_url": "http://localhost:5174/",
+            "industry": "Technology",
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert created.status_code == 201
+    project_key = created.json()["project_key"]
+
+    same_port_alias = client.post(
+        "/api/v1/ingest/events",
+        json=event_batch(project_key),
+        headers={"Origin": "http://127.0.0.1:5174"},
+    )
+    wrong_port = client.post(
+        "/api/v1/ingest/events",
+        json=event_batch(project_key),
+        headers={"Origin": "http://127.0.0.1:5173"},
+    )
+    assert same_port_alias.status_code == 202
+    assert wrong_port.status_code == 403
+
+    monkeypatch.setattr(
+        "app.api.v1.ingest.get_settings",
+        lambda: type("ProdSettings", (), {"app_env": "production"})(),
+    )
+    strict_prod = client.post(
+        "/api/v1/ingest/events",
+        json=event_batch(project_key),
+        headers={"Origin": "http://127.0.0.1:5174"},
+    )
+    assert strict_prod.status_code == 403
