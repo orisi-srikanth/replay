@@ -12,15 +12,15 @@ import {
   validateSetEntry,
   validateString,
 } from "./api-validation";
-import { fetchRemoteConfig } from "./config";
-import { maskSensitiveText, pseudonymizeUserId } from "./privacy";
-import { checkPrivacySignals, clearVisitorId, getOrCreateVisitorId, isSampledIn } from "./sampling";
+import { fetchRemoteConfig } from "../boot/config";
+import { maskSensitiveText, pseudonymizeUserId } from "../masking/privacy";
+import { checkPrivacySignals, clearVisitorId, getOrCreateVisitorId, isSampledIn } from "../boot/sampling";
 import type {
   ConsentState,
   ReplayFunction,
   ReplaySdkOptions,
   SessionStopReason,
-} from "./types";
+} from "../types";
 
 export { sanitizeProperties } from "./api-validation";
 
@@ -105,6 +105,11 @@ export function createReplayApiController(hooks: ReplayApiHooks): ReplayApiContr
   ): void => {
     if (isConsentDenied()) {
       fail("Recording cannot start while consent is denied.");
+      return;
+    }
+    if (merged.requireConsent === true && consentState !== "granted") {
+      startedOnce = true;
+      pendingActions = [];
       return;
     }
     const respectDnt = merged.respectDnt ?? true;
@@ -215,6 +220,9 @@ export function createReplayApiController(hooks: ReplayApiHooks): ReplayApiContr
     sampledOutOptions = null;
     sampledOutLimits = undefined;
     upgradedSession = false;
+    if (stopReason === "logout") {
+      delete runtimeOptions.userId;
+    }
     if (draining) {
       explicitStartRequested = false;
       explicitStopRequested = true;

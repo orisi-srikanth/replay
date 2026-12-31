@@ -1,28 +1,40 @@
 {
-  "name": "sdk",
+  "name": "@brightcone/session-replay-sdk",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "test": "test"
+  "description": "Lightweight browser Session Replay SDK built with TypeScript, rrweb, fflate, and esbuild.",
+  "private": true,
+  "type": "module",
+  "main": "./dist/replay.js",
+  "browser": "./dist/replay.js",
+  "types": "./types/replay.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/replay.d.ts",
+      "browser": "./dist/replay.js",
+      "default": "./dist/replay.js"
+    },
+    "./replay.js": "./dist/replay.js"
+  },
+  "files": [
+    "dist/replay.js",
+    "types/replay.d.ts"
+  ],
+  "sideEffects": true,
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsx esbuild.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "fflate": "^0.8.4",
-    "rrweb": "^2.4.2"
+    "rrweb": "^2.4.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true
+    "typescript": "^7.0.2"
   }
 }

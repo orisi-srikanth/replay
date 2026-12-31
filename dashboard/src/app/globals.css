@@ -1,0 +1,14 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+@import "../styles/base.css";
+@import "../styles/marketing.css";
+@import "../styles/auth-shell.css";
+@import "../styles/responsive.css";
+@import "../styles/dark-theme-surfaces.css";
+@import "../styles/dark-theme-controls.css";
+@import "../styles/dashboard-keys.css";
+@import "../styles/dashboard-typography.css";
+@import "../styles/project-analytics.css";
+@import "../styles/project-settings.css";
+@import "../styles/replay-player.css";
+@import "../styles/replay-stage.css";

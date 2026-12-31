@@ -1,0 +1,100 @@
+global:
+  imageRegistry: ghcr.io/your-org/replay
+  imageTag: latest
+  existingSecret: replay-runtime-secrets # POSTGRES_URL, REDIS_PASSWORD, S3_*, JWT_SECRET, etc.
+
+collector:
+  replicas: 4
+  port: 8088
+  hpa:
+    enabled: true
+    minReplicas: 4
+    maxReplicas: 60
+    targetCPUUtilization: 60
+  resources:
+    requests: { cpu: 500m, memory: 256Mi }
+    limits:   { cpu: "2", memory: 1Gi }
+  env:
+    SPOOL_DIR: /var/spool/replay
+    GEOIP_DB_PATH: /geo/GeoLite2-City.mmdb
+  spoolVolume:
+    enabled: true
+    size: 25Gi # 20 GB spool cap + headroom
+  probes:
+    livenessPath: /healthz
+    readinessPath: /readyz # fails at 80% spool full
+
+consumers:
+  blobWriter:
+    replicas: 6
+    maxReplicas: 96 # matches replay.raw.v1 partitions
+    port: 8091
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits:   { cpu: "1", memory: 512Mi }
+
+  eventExtractor:
+    replicas: 6
+    maxReplicas: 96 # matches replay.raw.v1 partitions
+    port: 8092
+    resources:
+      requests: { cpu: 500m, memory: 256Mi }
+      limits:   { cpu: "2", memory: 1Gi }
+
+  clickhouseSink:
+    replicas: 4
+    maxReplicas: 48 # matches replay.events.v1 partitions
+    port: 8093
+    env:
+      CLICKHOUSE_BATCH_SIZE: "50000"
+      CLICKHOUSE_FLUSH_INTERVAL_MS: "2000"
+    resources:
+      requests: { cpu: 500m, memory: 512Mi }
+      limits:   { cpu: "2", memory: 2Gi }
+
+  sessionizer:
+    replicas: 4
+    maxReplicas: 48
+    port: 8094
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits:   { cpu: "1", memory: 512Mi }
+
+  compactor:
+    replicas: 2
+    maxReplicas: 24 # matches replay.session-closed.v1 partitions
+    port: 8095
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits:   { cpu: "1", memory: 1Gi }
+
+  deleteWorker:
+    replicas: 2
+    maxReplicas: 6 # matches replay.deletes.v1 partitions
+    port: 8096
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits:   { cpu: 500m, memory: 512Mi }
+
+  insights:
+    replicas: 4
+    maxReplicas: 48 # matches replay.events.v1 partitions
+    port: 8097
+    resources:
+      requests: { cpu: 250m, memory: 256Mi }
+      limits:   { cpu: "1", memory: 512Mi }
+
+api:
+  replicas: 3
+  port: 8090
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 20
+    targetCPUUtilization: 65
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits:   { cpu: "1", memory: 1Gi }
+  probes:
+    livenessPath: /healthz
+    readinessPath: /readyz
