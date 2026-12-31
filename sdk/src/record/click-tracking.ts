@@ -1,5 +1,5 @@
-import { DEFAULT_BLOCKED_SELECTORS, isSensitiveElement } from "./privacy";
-import type { ClickObservation } from "./types";
+import { DEFAULT_BLOCKED_SELECTORS, isSensitiveElement } from "../masking/privacy";
+import type { ClickObservation } from "../types";
 
 const INTERACTIVE_SELECTOR = [
   "a",

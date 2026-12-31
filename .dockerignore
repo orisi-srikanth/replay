@@ -1,0 +1,16 @@
+.git
+.github
+.vscode
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/.next
+**/dist
+**/bin
+**/*.exe
+spool
+docs
+examples
+tools
+*.md

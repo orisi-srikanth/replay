@@ -60,3 +60,4 @@ CREATE TABLE IF NOT EXISTS audit_log (
     meta jsonb,
     at timestamptz DEFAULT now()
 ); 
+    

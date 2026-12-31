@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "redpanda"
+    metrics_path: /public_metrics
+    static_configs:
+      - targets: ["host.docker.internal:9644"]
+
+  # Go services (when running locally on laptop; switch to K8s DNS names in prod)
+  - job_name: "replay-collector"
+    static_configs:
+      - targets: ["host.docker.internal:8088"]
+
+  - job_name: "replay-consumers"
+    static_configs:
+      - targets:
+          - "host.docker.internal:8091" # blob-writer
+          - "host.docker.internal:8092" # event-extractor
+          - "host.docker.internal:8093" # clickhouse-sink
+          - "host.docker.internal:8094" # sessionizer
+          - "host.docker.internal:8095" # compactor
+          - "host.docker.internal:8096" # delete-worker
+          - "host.docker.internal:8097" # insights
+
+  - job_name: "otel-collector"
+    static_configs:
+      - targets: ["otel-collector:8889"]

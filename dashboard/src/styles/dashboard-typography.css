@@ -1,0 +1,307 @@
+.side-label {
+  font-size: 12px;
+}
+
+.side-nav a {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.help-card b {
+  font-size: 14px;
+}
+
+.help-card p,
+.help-card a {
+  font-size: 13px;
+}
+
+.user-menu b {
+  font-size: 13px;
+}
+
+.user-menu small {
+  font-size: 12px;
+}
+
+.page-heading .eyebrow {
+  font-size: 11px;
+}
+
+.page-heading h1 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+
+.page-heading p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.page-heading > .button {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.metric-card {
+  min-height: 132px;
+  padding: 18px;
+}
+
+.metric-label {
+  font-size: 15px;
+}
+
+.metric-label .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.metric-card > strong {
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.metric-card > span {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.panel-heading h2,
+.project-activity h2 {
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.panel-heading p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.empty-projects h3 {
+  font-size: 20px;
+}
+
+.empty-projects p {
+  font-size: 14px;
+}
+
+.empty-projects .button {
+  min-height: 42px;
+  font-size: 14px;
+}
+
+.project-row {
+  min-height: 72px;
+}
+
+.project-info b {
+  font-size: 15px;
+}
+
+.project-info small,
+.project-created {
+  font-size: 13px;
+}
+
+.industry-chip {
+  font-size: 12px;
+}
+
+.view-all,
+.back-link > a,
+.project-title > div > a {
+  font-size: 14px;
+}
+
+.project-title h1 {
+  overflow-wrap: anywhere;
+  font-size: 30px;
+}
+
+.project-title > div {
+  min-width: 0;
+}
+
+.project-title > div > a {
+  overflow-wrap: anywhere;
+}
+
+.detail-card {
+  padding: 22px;
+}
+
+.detail-card-heading h2 {
+  font-size: 20px;
+}
+
+.detail-card-heading p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.detail-list dt,
+.detail-list dd {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.key-note {
+  font-size: 14px;
+}
+
+.coming-soon {
+  font-size: 11px;
+}
+
+.sdk-placeholder code {
+  font-size: 13px;
+}
+
+.sdk-code {
+  max-height: 290px;
+  overflow: auto;
+  margin: 14px 0 0;
+  padding: 15px;
+  border: 1px solid #e8e7f0;
+  border-radius: 8px;
+  color: #e4e3f3;
+  background: #25243b;
+  font: 12px/1.7 "Consolas", monospace;
+  white-space: pre;
+}
+
+.sdk-install-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sdk-url {
+  min-width: 0;
+  color: #777689;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.sdk-url code,
+.sdk-notice code {
+  font-family: "Consolas", monospace;
+}
+
+.sdk-notice {
+  margin: 18px 0 0;
+  padding: 13px;
+  border: 1px solid #e7e5f1;
+  border-radius: 8px;
+  color: #66647b;
+  background: #f7f6fb;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.install-message {
+  margin-top: 10px;
+}
+
+:root[data-theme="dark"] .sdk-notice {
+  border-color: var(--border);
+  color: var(--text-secondary);
+  background: #20283c;
+}
+
+:root[data-theme="dark"] .sdk-url {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 540px) {
+  .sdk-install-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.sdk-foot,
+.project-activity p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.empty-status {
+  font-size: 13px;
+}
+
+.not-found h1 {
+  font-size: 32px;
+}
+
+.not-found p,
+.coming-panel p {
+  font-size: 15px;
+}
+
+.coming-panel h2 {
+  font-size: 22px;
+}
+
+.project-modal h2 {
+  font-size: 26px;
+}
+
+.modal-intro,
+.project-modal .field-label,
+.project-modal .text-input,
+.modal-actions .button {
+  font-size: 14px;
+}
+
+.project-key-control code {
+  font-size: 13px;
+}
+
+.project-key-control .button-small {
+  font-size: 13px;
+}
+
+:root[data-theme="dark"] .help-card p {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .page-heading h1 {
+    font-size: 30px;
+  }
+
+  .project-title h1 {
+    font-size: 25px;
+  }
+
+  .project-row {
+    min-height: 68px;
+  }
+}
+
+@media (max-width: 430px) {
+  .breadcrumbs {
+    font-size: 13px;
+  }
+
+  .page-heading h1 {
+    font-size: 28px;
+  }
+
+  .project-title h1 {
+    font-size: 23px;
+  }
+
+  .project-info b {
+    font-size: 14px;
+  }
+
+  .project-info small {
+    font-size: 12px;
+  }
+}
