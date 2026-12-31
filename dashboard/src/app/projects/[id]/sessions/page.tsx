@@ -158,8 +158,14 @@ export default function SessionsPage() {
 
         <form onSubmit={handleApply} style={{ padding: "18px", borderRadius: "14px", border: "1px solid var(--border)", background: "var(--surface)", display: "grid", gap: "12px" }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "10px" }}>
-            <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} style={fieldStyle} />
-            <input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} style={fieldStyle} />
+            <label style={{ display: "grid", gap: "4px", fontSize: "11px", fontWeight: 600, color: "var(--text-muted)" }}>
+              From
+              <input type="date" aria-label="From date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} style={fieldStyle} />
+            </label>
+            <label style={{ display: "grid", gap: "4px", fontSize: "11px", fontWeight: 600, color: "var(--text-muted)" }}>
+              To
+              <input type="date" aria-label="To date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} style={fieldStyle} />
+            </label>
             <select value={filters.device} onChange={(e) => setFilters({ ...filters, device: e.target.value })} style={fieldStyle}>
               <option value="">All devices</option>
               <option value="desktop">Desktop</option>

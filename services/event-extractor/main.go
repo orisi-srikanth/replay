@@ -255,7 +255,7 @@ func extractSemanticEvents(env *pb.RawBatchEnvelope, rawJSON []byte) ([]Extracte
 			EventID:   ev.EventID,
 			RelX:      float32(floatField(ev.Data, "rel_x")),
 			RelY:      float32(floatField(ev.Data, "rel_y")),
-			PageY:     uint32(floatField(ev.Data, "page_y")),
+			PageY:     uint32(firstNonZero(floatField(ev.Data, "page_y"), floatField(ev.Data, "y"))),
 			ViewportW: uint16(floatField(ev.Data, "viewport_w")),
 		})
 	}

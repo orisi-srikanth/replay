@@ -318,8 +318,8 @@ export function createSession(
       syncFromStorage();
       const next = (current.batchSeq ?? 0) + 1;
       current.batchSeq = next;
-      current.lastActivityAt = Date.now();
-      lastPersistedAt = current.lastActivityAt;
+      // Do not bump lastActivityAt here: automatic heartbeats and background
+      // batch flushes must not keep an idle session alive past 30 minutes.
       persist(true);
       return next;
     },

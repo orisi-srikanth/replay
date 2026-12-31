@@ -56,19 +56,68 @@ export default function ProjectOverviewPage() {
               Powered by ClickHouse <code>daily_page_stats_mv</code> + Redis 60s cache
             </p>
           </div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              style={{ padding: "7px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--field-bg)", color: "var(--field-text)", fontSize: "13px" }}
-            />
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              style={{ padding: "7px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--field-bg)", color: "var(--field-text)", fontSize: "13px" }}
-            />
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "end" }}>
+            <div style={{ display: "flex", gap: "4px", paddingBottom: "2px" }}>
+              {([
+                { label: "7D", days: 7 },
+                { label: "30D", days: 30 },
+                { label: "All", days: 0 },
+              ] as const).map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    if (preset.days === 0) {
+                      setFrom("");
+                      setTo("");
+                      setAppliedRange({});
+                      return;
+                    }
+                    const end = new Date();
+                    const start = new Date();
+                    start.setDate(end.getDate() - preset.days + 1);
+                    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+                    const nextFrom = fmt(start);
+                    const nextTo = fmt(end);
+                    setFrom(nextFrom);
+                    setTo(nextTo);
+                    setAppliedRange({ from: nextFrom, to: nextTo });
+                  }}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    background: "var(--surface)",
+                    color: "var(--text-secondary)",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <label style={{ display: "grid", gap: "4px", fontSize: "11px", fontWeight: 600, color: "var(--text-muted)" }}>
+              From
+              <input
+                type="date"
+                aria-label="From date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                style={{ padding: "7px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--field-bg)", color: "var(--field-text)", fontSize: "13px" }}
+              />
+            </label>
+            <label style={{ display: "grid", gap: "4px", fontSize: "11px", fontWeight: 600, color: "var(--text-muted)" }}>
+              To
+              <input
+                type="date"
+                aria-label="To date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                style={{ padding: "7px 10px", borderRadius: "8px", border: "1px solid var(--border)", background: "var(--field-bg)", color: "var(--field-text)", fontSize: "13px" }}
+              />
+            </label>
             <button
               type="button"
               className="button button-primary button-small"

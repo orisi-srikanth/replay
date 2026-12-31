@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/app-shell";
+import { HeatmapCanvas, type HeatmapPoint } from "@/components/heatmap-canvas";
 import { replayApi } from "@/lib/api";
 import { formatSelectorLabel } from "@/lib/format";
 
@@ -32,6 +33,7 @@ export default function HeatmapsPage() {
   const [urlPath, setUrlPath] = useState("/");
   const [device, setDevice] = useState("desktop");
   const [type, setType] = useState<"click" | "scroll">("click");
+  const [viewMode, setViewMode] = useState<"heatmap" | "list">("heatmap");
 
   const projectQuery = useQuery({
     queryKey: ["project", projectId],
@@ -46,11 +48,21 @@ export default function HeatmapsPage() {
   });
 
   const buckets = heatmapQuery.data?.buckets ?? [];
+  const snapshotRef = heatmapQuery.data?.snapshot_ref ?? null;
   const error = heatmapQuery.error ?? projectQuery.error;
   const scrollData = buckets.map((b) => ({
     depth: `${String(b.depth_bucket)}%`,
     sessions: Number(b.sessions ?? 0),
   }));
+
+  const heatPoints: HeatmapPoint[] = buckets
+    .map((b) => ({
+      selector: String(b.selector ?? ""),
+      bx: Number(b.bx ?? 0),
+      by: Number(b.by ?? 0),
+      clicks: Number(b.clicks ?? 0),
+    }))
+    .filter((p) => p.clicks > 0);
 
   const clickRows = buckets.slice(0, 40).map((b) => {
     const raw = String(b.selector || `(${b.bx}, ${b.by})`);
@@ -97,6 +109,40 @@ export default function HeatmapsPage() {
             <button type="button" className="button button-primary button-small" onClick={() => setUrlPath(urlInput.trim() || "/")}>
               Load
             </button>
+            {type === "click" && (
+              <div style={{ display: "inline-flex", borderRadius: "9px", border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface-soft)" }}>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("heatmap")}
+                  style={{
+                    padding: "7px 12px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    border: 0,
+                    cursor: "pointer",
+                    background: viewMode === "heatmap" ? "var(--surface)" : "transparent",
+                    color: viewMode === "heatmap" ? "var(--text-primary)" : "var(--text-muted)",
+                  }}
+                >
+                  Heatmap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  style={{
+                    padding: "7px 12px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    border: 0,
+                    cursor: "pointer",
+                    background: viewMode === "list" ? "var(--surface)" : "transparent",
+                    color: viewMode === "list" ? "var(--text-primary)" : "var(--text-muted)",
+                  }}
+                >
+                  Top Elements
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -133,6 +179,13 @@ export default function HeatmapsPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          ) : viewMode === "heatmap" ? (
+            <HeatmapCanvas
+              points={heatPoints}
+              snapshotRef={snapshotRef}
+              urlPath={urlPath}
+              device={device}
+            />
           ) : (
             <>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12px", color: "var(--text-secondary)", paddingBottom: "8px", borderBottom: "1px solid var(--border)" }}>

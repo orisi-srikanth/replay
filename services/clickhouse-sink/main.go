@@ -313,9 +313,13 @@ func insertBatch(ctx context.Context, conn clickhouse.Conn, events []ExtractedEv
 		if ev.X > 0 {
 			pageX = uint16(ev.X)
 		}
+		pageY := ev.PageY
+		if pageY == 0 && ev.Y > 0 {
+			pageY = uint32(ev.Y)
+		}
 		if err := hmBatch.Append(
 			ev.ProjectID, date, ev.URLPath, ev.DeviceType, ev.Selector,
-			ev.RelX, ev.RelY, pageX, ev.PageY, ev.ViewportW,
+			ev.RelX, ev.RelY, pageX, pageY, ev.ViewportW,
 			parseUUIDOrNil(ev.SessionID), ev.BatchSeq, parseUUIDOrNil(ev.EventID),
 		); err != nil {
 			return err

@@ -86,10 +86,44 @@ export function startInstrumentation(params: {
     emitPageView,
   } = params;
 
+  const USER_INTERACTION_EVENTS = new Set([
+    "click",
+    "rage_click",
+    "dead_click",
+    "error_click",
+    "scroll",
+    "scroll_depth",
+    "excessive_scroll",
+    "quick_back",
+    "page_view",
+  ]);
+  // rrweb IncrementalSource values triggered by actual user input (excludes
+  // background DOM mutations, stylesheet updates, fonts, adopted sheets, etc.).
+  const RRWEB_USER_INTERACTION_SOURCES = new Set([
+    1, // MouseMove
+    2, // MouseInteraction
+    3, // Scroll
+    4, // ViewportResize
+    5, // Input
+    6, // TouchMove
+    7, // MediaInteraction
+    9, // Drag
+    10, // Selection
+  ]);
+  const isRrwebUserInteraction = (event: eventWithTime): boolean => {
+    if (event.type !== 3 || typeof event.data !== "object" || event.data === null) {
+      return false;
+    }
+    const source = (event.data as { source?: unknown }).source;
+    return typeof source === "number" && RRWEB_USER_INTERACTION_SOURCES.has(source);
+  };
+
   const cleanup: Array<() => void> = [];
   const emit = (eventType: string, data: Record<string, unknown>, timestamp?: number): void => {
     if (enforceSessionDuration()) return;
-    session.touch();
+    if (USER_INTERACTION_EVENTS.has(eventType)) {
+      session.touch();
+    }
     transport.enqueue(eventType, data, timestamp);
   };
   const sanitizeEvent = createEventSanitizer();
@@ -115,7 +149,9 @@ export function startInstrumentation(params: {
         ) {
           rrwebMutationVersion += 1;
         }
-        if (!meta?.isScheduledSnapshot) session.touch();
+        if (!meta?.isScheduledSnapshot && isRrwebUserInteraction(event)) {
+          session.touch();
+        }
         transport.enqueue(`rrweb:${String(event.type)}`, {
           event: sanitizeEvent(event),
           page_url: safePageUrl(window.location.href),

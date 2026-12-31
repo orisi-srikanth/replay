@@ -156,13 +156,22 @@ export function registerAnalyticsRoutes(
     const [bucketsRs, snapRs] = await Promise.all([
       ch.query({
         query: `
-          SELECT selector, intDiv(page_x, 20) * 20 AS bx, intDiv(page_y, 20) * 20 AS by,
-                 count() AS clicks, avg(rel_x) AS rel_x, avg(rel_y) AS rel_y
-          FROM heatmap_clicks
+          SELECT
+            selector,
+            intDiv(toUInt32(if(x > 0, x, 0)), 20) * 20 AS bx,
+            intDiv(toUInt32(if(y > 0, y, 0)), 20) * 20 AS by,
+            count() AS clicks,
+            0 AS rel_x,
+            0 AS rel_y
+          FROM events FINAL
           WHERE project_id = {projectId:UInt32}
-            AND url_path = {urlPath:String} AND device_type = {device:String}
+            AND event_type IN ('click', 'rage_click', 'dead_click', 'error_click')
+            AND url_path = {urlPath:String}
+            AND device_type = {device:String}
             AND date >= toDate({from:String}) AND date <= toDate({to:String})
-          GROUP BY selector, bx, by ORDER BY clicks DESC LIMIT 5000
+          GROUP BY selector, bx, by
+          ORDER BY clicks DESC
+          LIMIT 5000
         `,
         query_params: params,
         clickhouse_settings: CLICKHOUSE_QUERY_SETTINGS,
@@ -171,8 +180,8 @@ export function registerAnalyticsRoutes(
       ch.query({
         query: `
           SELECT session_id, date FROM sessions FINAL
-          WHERE project_id = {projectId:UInt32} AND entry_url = {urlPath:String} AND device_type = {device:String}
-          ORDER BY started_at DESC LIMIT 1
+          WHERE project_id = {projectId:UInt32} AND device_type = {device:String}
+          ORDER BY if(entry_url = {urlPath:String}, 0, 1) ASC, started_at DESC LIMIT 1
         `,
         query_params: params,
         clickhouse_settings: CLICKHOUSE_QUERY_SETTINGS,

@@ -45,7 +45,7 @@ export interface TransportStats {
   droppedItems: number;
 }
 
-export const SDK_VERSION = "1.0.0";
+export const SDK_VERSION = "2.0.0";
 export const SCHEMA_VERSION = 1;
 
 export const TRANSPORT_DEFAULTS = {

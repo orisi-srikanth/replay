@@ -27,6 +27,12 @@ export function safeMs(value?: number | null): number {
 
 export function fmtTime(ms?: number | null): string {
   const totalSec = Math.floor(safeMs(ms) / 1000);
+  if (totalSec >= 3600) {
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return `${hrs}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+  }
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;

@@ -643,7 +643,7 @@ function ReplayViewerInner() {
                 {playing ? "Pause" : safeCurrent >= safeTotal - 200 ? "Replay" : "Play"}
               </button>
               <span style={{ fontFamily: "monospace", fontSize: "12px", opacity: 0.85 }}>
-                {fmtTime(safeCurrent)} / {fmtTime(safeTotal)}
+                {fmtTime(safeCurrent)} / {fmtDuration(safeTotal)}
               </span>
               <div style={{ display: "flex", gap: "4px" }}>
                 {SPEEDS.map((s) => (

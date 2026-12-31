@@ -78,4 +78,4 @@ func extractClientIP(r *http.Request) string {
 		return host
 	}
 	return strings.TrimSpace(r.RemoteAddr)
-}
+} 
